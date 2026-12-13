@@ -41,7 +41,7 @@ agentscope:
 harness:
   middleware:
     # Opt-in full payloads include instruction text, conversation/tool data, and review output.
-    log-payloads: ${HARNESS_MIDDLEWARE_LOG_PAYLOADS:true}
+    log-payloads: ${HARNESS_MIDDLEWARE_LOG_PAYLOADS:false}
   agent-name: ${HARNESS_AGENT_NAME:harness-agent}
   system-prompt: ${HARNESS_SYSTEM_PROMPT:You are a helpful assistant. Use the available tools to fulfill requests. Follow each tool's description and input schema. Ask for missing required information and report tool results accurately.}
   default-user-id: ${HARNESS_USER_ID:local-user}
