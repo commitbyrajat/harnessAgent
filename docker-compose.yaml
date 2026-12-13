@@ -1,0 +1,91 @@
+services:
+  # Persist SDK conversation/workspace state independently of application restarts.
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-agentscope}
+      POSTGRES_USER: ${POSTGRES_USER:-agentscope}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  # Serve the selected sample spec and proxy its API from one address visible to the MCP container.
+  mock-server:
+    image: nginx:alpine
+    container_name: mock-server
+    ports:
+      - "4010:4010"
+    volumes:
+      - ./mock-server/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${MOCK_OPENAPI_SPEC:-./data/employee-management-openapi.json}:/usr/share/nginx/html/openapi.json:ro
+    depends_on:
+      mock-api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4010/openapi.json"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  # Prism is a replaceable development fixture; both mock services must select the same spec.
+  mock-api:
+    image: stoplight/prism:5
+    volumes:
+      - ${MOCK_OPENAPI_SPEC:-./data/employee-management-openapi.json}:/app/openapi.json:ro
+    command:
+      - mock
+      # Avoid the image's cluster initialization error in multiprocess mode.
+      - --multiprocess=false
+      - -h
+      - 0.0.0.0
+      - /app/openapi.json
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const s = require('net').connect(4010, '127.0.0.1'); s.on('connect', () => { s.end(); process.exit(0); }); s.on('error', () => process.exit(1));"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  # The adapter fetches a spec URL at startup; it has no spec volume and is independent of the Java agent.
+  openapi-mcp:
+    build: ./mcp
+    ports:
+      - "127.0.0.1:8002:8002"
+    environment:
+      # Container-to-container URLs use Compose service names, not host-side localhost URLs.
+      OAPI_SPEC_URL: ${OAPI_SPEC_URL:-http://mock-server:4010/openapi.json}
+      OAPI_API_BASE_URL: ${OAPI_API_BASE_URL:-http://mock-server:4010}
+      OAPI_SERVER_NAME: Harness Mock API
+    depends_on:
+      mock-server:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8002), timeout=2).close()"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres_data:

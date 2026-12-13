@@ -1,0 +1,560 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8090",
+      "description": "Generated server url"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Brain onboarding",
+      "description": "Onboarding workflow and tools."
+    }
+  ],
+  "paths": {
+    "/api/workflows": {
+      "post": {
+        "tags": [
+          "Brain onboarding"
+        ],
+        "summary": "Run an onboarding action",
+        "description": "Brain runs the onboarding workflow, tracks progress, and provides lookup and OTP tools.\nSet headers.action and use the matching request example for payload.\n",
+        "operationId": "execute",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommonApiRequestDto"
+              },
+              "examples": {
+                "Open an onboarding link using Auth": {
+                  "description": "Open an onboarding link using Auth",
+                  "value": {
+                    "headers": {
+                      "action": "URL_CLICKED"
+                    },
+                    "payload": {
+                      "authReferenceId": "Test-22222"
+                    }
+                  }
+                },
+                "Generate a mobile OTP": {
+                  "description": "Generate a mobile OTP",
+                  "value": {
+                    "headers": {
+                      "action": "GENERATE_OTP",
+                      "referenceId": "Test-22222"
+                    },
+                    "payload": {
+
+                    }
+                  }
+                },
+                "Verify a mobile OTP": {
+                  "description": "Verify a mobile OTP",
+                  "value": {
+                    "headers": {
+                      "action": "VERIFY_OTP",
+                      "referenceId": "Test-22222"
+                    },
+                    "payload": {
+                      "otp": "1234"
+                    }
+                  }
+                },
+                "Submit PAN details": {
+                  "description": "Submit PAN details",
+                  "value": {
+                    "headers": {
+                      "action": "SUBMIT_PAN_DETAILS",
+                      "referenceId": "Test-22222"
+                    },
+                    "payload": {
+                      "amount": "50000",
+                      "name": "Test Applicant",
+                      "dob": "08/11/2002"
+                    }
+                  }
+                },
+                "Submit profile details": {
+                  "description": "Submit profile details",
+                  "value": {
+                    "headers": {
+                      "action": "SUBMIT_PROFILE_DETAILS",
+                      "referenceId": "Test-22222"
+                    },
+                    "payload": {
+                      "religion": "HINDU",
+                      "category": "GENERAL",
+                      "gstNumber": "33AYDPG5749D1ZF",
+                      "email": "customer@example.test",
+                      "dob": "08/11/2002"
+                    }
+                  }
+                },
+                "Submit Udyam details": {
+                  "description": "Submit Udyam details",
+                  "value": {
+                    "headers": {
+                      "action": "SUBMIT_UDYAM_DETAILS",
+                      "authReferenceId": "Test-22222"
+                    },
+                    "payload": {
+                      "udyamNumber": "UDYAM-MH-01-1234567"
+                    }
+                  }
+                },
+                "Run hygiene after Udyam is complete": {
+                  "description": "Run hygiene after Udyam is complete",
+                  "value": {
+                    "headers": {
+                      "action": "HYGIENE_CHECK",
+                      "authReferenceId": "Test-22222"
+                    },
+                    "payload": {
+
+                    }
+                  }
+                },
+                "Submit cheque details with statement file paths": {
+                  "description": "Use a path within the configured local directory or an object in the configured GCS bucket. Brain uses the filename from the path unless originalFileName is supplied.",
+                  "value": {
+                    "headers": {
+                      "action": "SUBMIT_CHEQUE_DETAILS",
+                      "authReferenceId": "Test-22222"
+                    },
+                    "payload": {
+                      "accountNo": "1234567890",
+                      "ifscCode": "HDFC0001234",
+                      "bankName": "HDFC Bank",
+                      "accountType": "1",
+                      "bankData": [
+                        {
+                          "filePath": "uploads/september.pdf"
+                        },
+                        {
+                          "filePath": "uploads/october.pdf"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "Submit the cheque workflow": {
+                  "description": "Submit the cheque workflow",
+                  "value": {
+                    "headers": {
+                      "action": "SUBMIT_CHEQUE_WORKFLOW",
+                      "authReferenceId": "Test-22222"
+                    },
+                    "payload": {
+
+                    }
+                  }
+                },
+                "Submit GST and send to OD": {
+                  "description": "Submit GST and send to OD",
+                  "value": {
+                    "headers": {
+                      "action": "SUBMIT_GST",
+                      "authReferenceId": "Test-22222"
+                    },
+                    "payload": {
+
+                    }
+                  }
+                },
+                "Read the workflow state": {
+                  "description": "Read the workflow state",
+                  "value": {
+                    "headers": {
+                      "action": "GET_STATE",
+                      "referenceId": "Test-22222"
+                    },
+                    "payload": {
+
+                    }
+                  }
+                },
+                "List GST registrations": {
+                  "description": "List GST registrations",
+                  "value": {
+                    "headers": {
+                      "action": "GET_ALL_GST"
+                    },
+                    "payload": {
+                      "referenceNumber": "Test-22222"
+                    }
+                  }
+                },
+                "Get customer information": {
+                  "description": "Get customer information",
+                  "value": {
+                    "headers": {
+                      "action": "GET_CUSTOMER_INFO"
+                    },
+                    "payload": {
+                      "referenceNumber": "Test-22222",
+                      "orgGstId": "789986"
+                    }
+                  }
+                },
+                "List religions": {
+                  "description": "List religions",
+                  "value": {
+                    "headers": {
+                      "action": "GET_CATEGORY_LIST"
+                    },
+                    "payload": {
+                      "referenceNumber": "Test-22222",
+                      "categoryFlag": "0"
+                    }
+                  }
+                },
+                "List social categories": {
+                  "description": "List social categories",
+                  "value": {
+                    "headers": {
+                      "action": "GET_CATEGORY_LIST"
+                    },
+                    "payload": {
+                      "referenceNumber": "Test-22222",
+                      "categoryFlag": "1"
+                    }
+                  }
+                },
+                "List banks": {
+                  "description": "List banks",
+                  "value": {
+                    "headers": {
+                      "action": "GET_BANKS"
+                    },
+                    "payload": {
+                      "referenceNumber": "Test-22222"
+                    }
+                  }
+                },
+                "List bank account types": {
+                  "description": "List bank account types",
+                  "value": {
+                    "headers": {
+                      "action": "GET_BANK_ACCOUNT_TYPES"
+                    },
+                    "payload": {
+                      "referenceNumber": "Test-22222"
+                    }
+                  }
+                },
+                "Generate an email OTP": {
+                  "description": "Generate an email OTP",
+                  "value": {
+                    "headers": {
+                      "action": "GENERATE_EMAIL_OTP"
+                    },
+                    "payload": {
+                      "referenceNumber": "Test-22222",
+                      "email": "customer@example.test"
+                    }
+                  }
+                },
+                "Verify an email OTP": {
+                  "description": "Verify an email OTP",
+                  "value": {
+                    "headers": {
+                      "action": "VERIFY_EMAIL_OTP"
+                    },
+                    "payload": {
+                      "referenceNumber": "Test-22222",
+                      "email": "customer@example.test",
+                      "otp": "1234"
+                    }
+                  }
+                },
+                "Generate a mock GST OTP": {
+                  "description": "Generate a mock GST OTP",
+                  "value": {
+                    "headers": {
+                      "action": "GENERATE_GST_OTP"
+                    },
+                    "payload": {
+                      "referenceNumber": "Test-22222"
+                    }
+                  }
+                },
+                "Verify a mock GST OTP": {
+                  "description": "Verify a mock GST OTP",
+                  "value": {
+                    "headers": {
+                      "action": "VERIFY_GST_OTP"
+                    },
+                    "payload": {
+                      "referenceNumber": "Test-22222",
+                      "otp": "123456"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Command or tool completed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonApiResponseDto"
+                },
+                "examples": {
+                  "Onboarding link opened": {
+                    "description": "Onboarding link opened",
+                    "value": {
+                      "headers": {
+                        "action": "URL_CLICKED",
+                        "referenceId": "Test-22222",
+                        "correlationId": "Test-22222"
+                      },
+                      "payload": {
+                        "state": "URL_CLICKED",
+                        "currentState": "URL_CLICKED",
+                        "nextState": "VERIFY_OTP",
+                        "currentStateDescription": "The onboarding link has been opened.",
+                        "nextStateDescription": "Verify the mobile OTP.",
+                        "activityId": null,
+                        "nextAction": "GENERATE_OTP",
+                        "panRequired": true
+                      },
+                      "error": null
+                    }
+                  },
+                  "Udyam details submitted": {
+                    "description": "Udyam details submitted",
+                    "value": {
+                      "headers": {
+                        "action": "SUBMIT_UDYAM_DETAILS",
+                        "referenceId": "00000000-0000-4000-8000-000000000001",
+                        "correlationId": "sample-correlation-id"
+                      },
+                      "payload": {
+                        "state": "CHEQUE_DETAILS_UPLOAD",
+                        "currentState": "CHEQUE_DETAILS_UPLOAD",
+                        "nextState": "GST_VERIFICATION",
+                        "currentStateDescription": "Submit bank account and cheque details.",
+                        "nextStateDescription": "Verifies GST based on the User selection.",
+                        "activityId": 90,
+                        "nextAction": "SUBMIT_CHEQUE_DETAILS"
+                      },
+                      "error": null
+                    }
+                  },
+                  "OTP verified and workflow resumed at hygiene": {
+                    "description": "OTP verified and workflow resumed at hygiene",
+                    "value": {
+                      "headers": {
+                        "action": "VERIFY_OTP",
+                        "referenceId": "00000000-0000-4000-8000-000000000001",
+                        "correlationId": "sample-correlation-id"
+                      },
+                      "payload": {
+                        "state": "HYGIENE_CHECK",
+                        "currentState": "HYGIENE_CHECK",
+                        "nextState": "CHEQUE_DETAILS_UPLOAD",
+                        "currentStateDescription": "Run the background verification checks.",
+                        "nextStateDescription": "Submit bank account and cheque details.",
+                        "activityId": 76,
+                        "nextAction": "HYGIENE_CHECK"
+                      },
+                      "error": null
+                    }
+                  },
+                  "Hygiene check completed": {
+                    "description": "Hygiene check completed",
+                    "value": {
+                      "headers": {
+                        "action": "HYGIENE_CHECK",
+                        "referenceId": "00000000-0000-4000-8000-000000000001",
+                        "correlationId": "sample-correlation-id"
+                      },
+                      "payload": {
+                        "state": "CHEQUE_DETAILS_UPLOAD",
+                        "currentState": "CHEQUE_DETAILS_UPLOAD",
+                        "nextState": "GST_VERIFICATION",
+                        "currentStateDescription": "Submit bank account and cheque details.",
+                        "nextStateDescription": "Verifies GST based on the User selection.",
+                        "activityId": 90,
+                        "nextAction": "SUBMIT_CHEQUE_DETAILS"
+                      },
+                      "error": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Workflow, validation, or downstream failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonApiResponseDto"
+                },
+                "example": {
+                  "headers": {
+
+                  },
+                  "payload": {
+                    "currentState": null,
+                    "nextState": null,
+                    "currentStateDescription": null,
+                    "nextStateDescription": null
+                  },
+                  "error": {
+                    "code": "WORKFLOW_TRANSITION_NOT_ALLOWED",
+                    "message": "This action is unavailable in the current workflow state.",
+                    "type": "FAILURE"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CommonApiRequestDto": {
+        "type": "object",
+        "properties": {
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+
+            }
+          },
+          "payload": {
+            "$ref": "#/components/schemas/JsonNode"
+          }
+        }
+      },
+      "JsonNode": {
+        "type": "object",
+        "properties": {
+          "floatingPointNumber": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": "boolean"
+          },
+          "container": {
+            "type": "boolean"
+          },
+          "valueNode": {
+            "type": "boolean"
+          },
+          "missingNode": {
+            "type": "boolean"
+          },
+          "nodeType": {
+            "type": "string",
+            "enum": [
+              "ARRAY",
+              "BINARY",
+              "BOOLEAN",
+              "MISSING",
+              "NULL",
+              "NUMBER",
+              "OBJECT",
+              "POJO",
+              "STRING"
+            ]
+          },
+          "string": {
+            "type": "boolean"
+          },
+          "integralNumber": {
+            "type": "boolean"
+          },
+          "pojo": {
+            "type": "boolean"
+          },
+          "short": {
+            "type": "boolean"
+          },
+          "int": {
+            "type": "boolean"
+          },
+          "long": {
+            "type": "boolean"
+          },
+          "double": {
+            "type": "boolean"
+          },
+          "bigDecimal": {
+            "type": "boolean"
+          },
+          "bigInteger": {
+            "type": "boolean"
+          },
+          "textual": {
+            "type": "boolean",
+            "deprecated": true
+          },
+          "boolean": {
+            "type": "boolean"
+          },
+          "binary": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          },
+          "array": {
+            "type": "boolean"
+          },
+          "null": {
+            "type": "boolean"
+          },
+          "object": {
+            "type": "boolean"
+          },
+          "float": {
+            "type": "boolean"
+          },
+          "embeddedValue": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommonApiResponseDto": {
+        "type": "object",
+        "properties": {
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+
+            }
+          },
+          "payload": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

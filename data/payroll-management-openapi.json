@@ -1,0 +1,4921 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Payroll Management System API",
+    "version": "1.0.0",
+    "description": "REST API for monthly payroll. No authentication or authorization is defined. Monetary amounts use decimal strings with up to two fractional digits; currencies requiring other precision are outside this sample. Dates use ISO 8601. Employee identifiers reference the external Employee Management System. Payroll approval is a business state, not an access control. Statutory tax formulas and payment provider integration are outside this contract. Do not expose real payroll data through an unsecured deployment."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:4010/api/v1",
+      "description": "Local mock server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Salary Components",
+      "description": "Operations for salary components."
+    },
+    {
+      "name": "Salary Structures",
+      "description": "Operations for salary structures."
+    },
+    {
+      "name": "Employee Compensation",
+      "description": "Operations for employee compensation."
+    },
+    {
+      "name": "Payroll Processing",
+      "description": "Operations for payroll processing."
+    },
+    {
+      "name": "Tax Management",
+      "description": "Operations for tax management."
+    },
+    {
+      "name": "Bonuses and Incentives",
+      "description": "Operations for bonuses and incentives."
+    },
+    {
+      "name": "Reimbursements",
+      "description": "Operations for reimbursements."
+    },
+    {
+      "name": "Payslip Management",
+      "description": "Operations for payslip management."
+    },
+    {
+      "name": "Payroll Disbursement",
+      "description": "Operations for payroll disbursement."
+    },
+    {
+      "name": "Payroll Reports",
+      "description": "Operations for payroll reports."
+    }
+  ],
+  "paths": {
+    "/salary-components": {
+      "get": {
+        "operationId": "listSalaryComponents",
+        "tags": [
+          "Salary Components"
+        ],
+        "summary": "List salary components",
+        "description": "Return paginated records ordered by identifier. Codes are unique. Referenced components cannot be deleted.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryComponentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Maximum records per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createSalaryComponent",
+        "tags": [
+          "Salary Components"
+        ],
+        "summary": "Create SalaryComponent",
+        "description": "Create a new record. Codes are unique. Referenced components cannot be deleted.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryComponent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryComponentCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary-components/{id}": {
+      "get": {
+        "operationId": "getSalaryComponent",
+        "tags": [
+          "Salary Components"
+        ],
+        "summary": "Retrieve SalaryComponent",
+        "description": "Retrieve a single record by identifier.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryComponent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "updateSalaryComponent",
+        "tags": [
+          "Salary Components"
+        ],
+        "summary": "Update SalaryComponent",
+        "description": "Apply supplied changes. Codes are unique. Referenced components cannot be deleted.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryComponent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryComponentUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSalaryComponent",
+        "tags": [
+          "Salary Components"
+        ],
+        "summary": "Delete SalaryComponent",
+        "description": "Delete an unreferenced or unprocessed record. Codes are unique. Referenced components cannot be deleted.",
+        "responses": {
+          "204": {
+            "description": "Operation completed; no response body."
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/salary-structures": {
+      "get": {
+        "operationId": "listSalaryStructures",
+        "tags": [
+          "Salary Structures"
+        ],
+        "summary": "List salary structures",
+        "description": "Return paginated records ordered by identifier. Component IDs must exist and be unique within a structure. Existing compensation assignments retain their original snapshot.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryStructurePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Maximum records per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact currency.",
+            "schema": {
+              "type": "string",
+              "description": "ISO 4217 currency code.",
+              "pattern": "^[A-Z]{3}$",
+              "example": "INR"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createSalaryStructure",
+        "tags": [
+          "Salary Structures"
+        ],
+        "summary": "Create SalaryStructure",
+        "description": "Create a new record. Component IDs must exist and be unique within a structure. Existing compensation assignments retain their original snapshot.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryStructure"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryStructureCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary-structures/{id}": {
+      "get": {
+        "operationId": "getSalaryStructure",
+        "tags": [
+          "Salary Structures"
+        ],
+        "summary": "Retrieve SalaryStructure",
+        "description": "Retrieve a single record by identifier.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryStructure"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "updateSalaryStructure",
+        "tags": [
+          "Salary Structures"
+        ],
+        "summary": "Update SalaryStructure",
+        "description": "Apply supplied changes. Component IDs must exist and be unique within a structure. Existing compensation assignments retain their original snapshot.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryStructure"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalaryStructureUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSalaryStructure",
+        "tags": [
+          "Salary Structures"
+        ],
+        "summary": "Delete SalaryStructure",
+        "description": "Delete an unreferenced or unprocessed record. Component IDs must exist and be unique within a structure. Existing compensation assignments retain their original snapshot.",
+        "responses": {
+          "204": {
+            "description": "Operation completed; no response body."
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/employee-compensations": {
+      "get": {
+        "operationId": "listEmployeeCompensations",
+        "tags": [
+          "Employee Compensation"
+        ],
+        "summary": "List employee compensation",
+        "description": "Return paginated records ordered by identifier. Effective dates must not overlap or alter finalized payroll. A new assignment supersedes the previous assignment from its effective date.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeCompensationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Maximum records per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact employeeId.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier from Employee Management System.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createEmployeeCompensation",
+        "tags": [
+          "Employee Compensation"
+        ],
+        "summary": "Create EmployeeCompensation",
+        "description": "Create a new record. Effective dates must not overlap or alter finalized payroll. A new assignment supersedes the previous assignment from its effective date.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeCompensation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeCompensationCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/employee-compensations/{id}": {
+      "get": {
+        "operationId": "getEmployeeCompensation",
+        "tags": [
+          "Employee Compensation"
+        ],
+        "summary": "Retrieve EmployeeCompensation",
+        "description": "Retrieve a single record by identifier.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeCompensation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/payroll-runs": {
+      "get": {
+        "operationId": "listPayrollRuns",
+        "tags": [
+          "Payroll Processing"
+        ],
+        "summary": "List payroll processing",
+        "description": "Return paginated records ordered by identifier. Only one non-cancelled run per period and currency is allowed.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRunPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Maximum records per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact period.",
+            "schema": {
+              "type": "string",
+              "description": "Payroll month in YYYY-MM format.",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-12"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact currency.",
+            "schema": {
+              "type": "string",
+              "description": "ISO 4217 currency code.",
+              "pattern": "^[A-Z]{3}$",
+              "example": "INR"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createPayrollRun",
+        "tags": [
+          "Payroll Processing"
+        ],
+        "summary": "Create PayrollRun",
+        "description": "Create a new record. Only one non-cancelled run per period and currency is allowed.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollRunCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payroll-runs/{id}": {
+      "get": {
+        "operationId": "getPayrollRun",
+        "tags": [
+          "Payroll Processing"
+        ],
+        "summary": "Retrieve PayrollRun",
+        "description": "Retrieve a single record by identifier.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/tax-declarations": {
+      "get": {
+        "operationId": "listTaxDeclarations",
+        "tags": [
+          "Tax Management"
+        ],
+        "summary": "List tax management",
+        "description": "Return paginated records ordered by identifier. Declarations are inputs only; statutory eligibility and tax calculation depend on configured jurisdiction rules.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxDeclarationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Maximum records per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact employeeId.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier from Employee Management System.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact currency.",
+            "schema": {
+              "type": "string",
+              "description": "ISO 4217 currency code.",
+              "pattern": "^[A-Z]{3}$",
+              "example": "INR"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createTaxDeclaration",
+        "tags": [
+          "Tax Management"
+        ],
+        "summary": "Create TaxDeclaration",
+        "description": "Create a new record. Declarations are inputs only; statutory eligibility and tax calculation depend on configured jurisdiction rules.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxDeclaration"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxDeclarationCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tax-declarations/{id}": {
+      "get": {
+        "operationId": "getTaxDeclaration",
+        "tags": [
+          "Tax Management"
+        ],
+        "summary": "Retrieve TaxDeclaration",
+        "description": "Retrieve a single record by identifier.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxDeclaration"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "updateTaxDeclaration",
+        "tags": [
+          "Tax Management"
+        ],
+        "summary": "Update TaxDeclaration",
+        "description": "Apply supplied changes. Declarations are inputs only; statutory eligibility and tax calculation depend on configured jurisdiction rules.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxDeclaration"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxDeclarationUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteTaxDeclaration",
+        "tags": [
+          "Tax Management"
+        ],
+        "summary": "Delete TaxDeclaration",
+        "description": "Delete an unreferenced or unprocessed record. Declarations are inputs only; statutory eligibility and tax calculation depend on configured jurisdiction rules.",
+        "responses": {
+          "204": {
+            "description": "Operation completed; no response body."
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/bonuses": {
+      "get": {
+        "operationId": "listBonuss",
+        "tags": [
+          "Bonuses and Incentives"
+        ],
+        "summary": "List bonuses and incentives",
+        "description": "Return paginated records ordered by identifier. Adjustments are included once in the matching payroll period and cannot be changed after finalization.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BonusPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Maximum records per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact employeeId.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier from Employee Management System.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact period.",
+            "schema": {
+              "type": "string",
+              "description": "Payroll month in YYYY-MM format.",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-12"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact currency.",
+            "schema": {
+              "type": "string",
+              "description": "ISO 4217 currency code.",
+              "pattern": "^[A-Z]{3}$",
+              "example": "INR"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createBonus",
+        "tags": [
+          "Bonuses and Incentives"
+        ],
+        "summary": "Create Bonus",
+        "description": "Create a new record. Adjustments are included once in the matching payroll period and cannot be changed after finalization.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bonus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BonusCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bonuses/{id}": {
+      "get": {
+        "operationId": "getBonus",
+        "tags": [
+          "Bonuses and Incentives"
+        ],
+        "summary": "Retrieve Bonus",
+        "description": "Retrieve a single record by identifier.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bonus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "updateBonus",
+        "tags": [
+          "Bonuses and Incentives"
+        ],
+        "summary": "Update Bonus",
+        "description": "Apply supplied changes. Adjustments are included once in the matching payroll period and cannot be changed after finalization.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bonus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BonusUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBonus",
+        "tags": [
+          "Bonuses and Incentives"
+        ],
+        "summary": "Delete Bonus",
+        "description": "Delete an unreferenced or unprocessed record. Adjustments are included once in the matching payroll period and cannot be changed after finalization.",
+        "responses": {
+          "204": {
+            "description": "Operation completed; no response body."
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/reimbursements": {
+      "get": {
+        "operationId": "listReimbursements",
+        "tags": [
+          "Reimbursements"
+        ],
+        "summary": "List reimbursements",
+        "description": "Return paginated records ordered by identifier. Only approved claims are included in payroll; duplicate payment is prohibited.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReimbursementPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Maximum records per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact employeeId.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier from Employee Management System.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact period.",
+            "schema": {
+              "type": "string",
+              "description": "Payroll month in YYYY-MM format.",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-12"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact currency.",
+            "schema": {
+              "type": "string",
+              "description": "ISO 4217 currency code.",
+              "pattern": "^[A-Z]{3}$",
+              "example": "INR"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createReimbursement",
+        "tags": [
+          "Reimbursements"
+        ],
+        "summary": "Create Reimbursement",
+        "description": "Create a new record. Only approved claims are included in payroll; duplicate payment is prohibited.",
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reimbursement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReimbursementCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reimbursements/{id}": {
+      "get": {
+        "operationId": "getReimbursement",
+        "tags": [
+          "Reimbursements"
+        ],
+        "summary": "Retrieve Reimbursement",
+        "description": "Retrieve a single record by identifier.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reimbursement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/payroll-runs/{id}/calculate": {
+      "post": {
+        "operationId": "calculatePayrollRun",
+        "tags": [
+          "Payroll Processing"
+        ],
+        "summary": "Calculate payroll run",
+        "description": "Calculate earnings, deductions and net pay for the run. Allowed from DRAFT or CALCULATED; replaces prior calculations.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/payroll-runs/{id}/validate": {
+      "post": {
+        "operationId": "validatePayrollRun",
+        "tags": [
+          "Payroll Processing"
+        ],
+        "summary": "Validate payroll run",
+        "description": "Validate calculated records and totals. Allowed from CALCULATED; errors prevent transition.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/payroll-runs/{id}/approve": {
+      "post": {
+        "operationId": "approvePayrollRun",
+        "tags": [
+          "Payroll Processing"
+        ],
+        "summary": "Approve payroll run",
+        "description": "Record business approval. Allowed from VALIDATED only.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payroll-runs/{id}/finalize": {
+      "post": {
+        "operationId": "finalizePayrollRun",
+        "tags": [
+          "Payroll Processing"
+        ],
+        "summary": "Finalize payroll run",
+        "description": "Freeze payroll amounts and create immutable payslips. Allowed from APPROVED only.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/payroll-runs/{id}/cancel": {
+      "post": {
+        "operationId": "cancelPayrollRun",
+        "tags": [
+          "Payroll Processing"
+        ],
+        "summary": "Cancel payroll run",
+        "description": "Cancel an unfinished run. Allowed before FINALIZED only.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reimbursements/{id}/approve": {
+      "post": {
+        "operationId": "approveReimbursement",
+        "tags": [
+          "Reimbursements"
+        ],
+        "summary": "Approve reimbursement",
+        "description": "Transition a PENDING claim to APPROVED. Processed claims cannot be changed.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reimbursement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reimbursements/{id}/reject": {
+      "post": {
+        "operationId": "rejectReimbursement",
+        "tags": [
+          "Reimbursements"
+        ],
+        "summary": "Reject reimbursement",
+        "description": "Transition a PENDING claim to REJECTED. Processed claims cannot be changed.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reimbursement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reimbursements/{id}/cancel": {
+      "post": {
+        "operationId": "cancelReimbursement",
+        "tags": [
+          "Reimbursements"
+        ],
+        "summary": "Cancel reimbursement",
+        "description": "Transition a PENDING claim to CANCELLED. Processed claims cannot be changed.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reimbursement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payslips": {
+      "get": {
+        "operationId": "listPayslips",
+        "tags": [
+          "Payslip Management"
+        ],
+        "summary": "List payslips",
+        "description": "Return finalized payslips only. Filter by employee or payroll period.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Maximum records per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": false,
+            "description": "Employee filter.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier from Employee Management System.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "description": "Payroll month filter.",
+            "schema": {
+              "type": "string",
+              "description": "Payroll month in YYYY-MM format.",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-12"
+            }
+          }
+        ]
+      }
+    },
+    "/payslips/{id}": {
+      "get": {
+        "operationId": "getPayslip",
+        "tags": [
+          "Payslip Management"
+        ],
+        "summary": "Retrieve payslip",
+        "description": "Return immutable finalized payroll breakdown.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payslip"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/disbursements": {
+      "post": {
+        "operationId": "createDisbursement",
+        "tags": [
+          "Payroll Disbursement"
+        ],
+        "summary": "Initiate salary disbursement",
+        "description": "Only finalized payroll can be paid. Identical retry keys return the existing batch; duplicate payment is prohibited. External payment execution is implementation dependent.",
+        "responses": {
+          "202": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Disbursement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated operation input.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisbursementCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/disbursements/{id}": {
+      "get": {
+        "operationId": "getDisbursement",
+        "tags": [
+          "Payroll Disbursement"
+        ],
+        "summary": "Retrieve disbursement status",
+        "description": "Return current payment batch state.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Disbursement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    },
+    "/payroll-runs/{id}/summary": {
+      "get": {
+        "operationId": "getPayrollSummary",
+        "tags": [
+          "Payroll Reports"
+        ],
+        "summary": "Retrieve payroll summary",
+        "description": "Return aggregate totals for calculated or later runs; draft runs have no summary. Employer contributions do not reduce employee net pay.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced resource does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule or state conflict.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the resource.",
+            "schema": {
+              "type": "string",
+              "description": "Resource identifier.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details.",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Problem type URI.",
+            "example": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "description": "Short error summary.",
+            "example": "Conflict"
+          },
+          "status": {
+            "type": "integer",
+            "example": 409
+          },
+          "detail": {
+            "type": "string",
+            "description": "Specific failure explanation.",
+            "example": "Payroll is already finalized."
+          },
+          "instance": {
+            "type": "string",
+            "description": "Request URI.",
+            "example": "/payroll-runs/123"
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "detail"
+        ]
+      },
+      "ComponentAmount": {
+        "type": "object",
+        "description": "Component allocation in a salary structure.",
+        "additionalProperties": false,
+        "properties": {
+          "componentId": {
+            "type": "string",
+            "description": "Salary component identifier.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Fixed monthly component amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          }
+        },
+        "required": [
+          "componentId",
+          "amount"
+        ]
+      },
+      "SalaryComponentCreate": {
+        "type": "object",
+        "description": "Input for creating SalaryComponent.",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Unique immutable component code.",
+            "minLength": 1,
+            "maxLength": 40,
+            "example": "BASIC"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Basic salary"
+          },
+          "type": {
+            "type": "string",
+            "description": "Accounting classification.",
+            "enum": [
+              "EARNING",
+              "DEDUCTION",
+              "EMPLOYER_CONTRIBUTION"
+            ],
+            "example": "EARNING"
+          },
+          "taxable": {
+            "type": "boolean",
+            "description": "Whether included in taxable earnings.",
+            "example": true
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "type",
+          "taxable"
+        ]
+      },
+      "SalaryComponent": {
+        "type": "object",
+        "description": "Persisted SalaryComponent record.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique record identifier.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "code": {
+            "type": "string",
+            "description": "Unique immutable component code.",
+            "minLength": 1,
+            "maxLength": 40,
+            "example": "BASIC"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Basic salary"
+          },
+          "type": {
+            "type": "string",
+            "description": "Accounting classification.",
+            "enum": [
+              "EARNING",
+              "DEDUCTION",
+              "EMPLOYER_CONTRIBUTION"
+            ],
+            "example": "EARNING"
+          },
+          "taxable": {
+            "type": "boolean",
+            "description": "Whether included in taxable earnings.",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "type",
+          "taxable"
+        ]
+      },
+      "SalaryComponentPage": {
+        "type": "object",
+        "description": "Paginated results.",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryComponent"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ]
+      },
+      "SalaryComponentUpdate": {
+        "type": "object",
+        "description": "Partial update; omitted fields are unchanged.",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Basic salary"
+          },
+          "type": {
+            "type": "string",
+            "description": "Accounting classification.",
+            "enum": [
+              "EARNING",
+              "DEDUCTION",
+              "EMPLOYER_CONTRIBUTION"
+            ],
+            "example": "EARNING"
+          },
+          "taxable": {
+            "type": "boolean",
+            "description": "Whether included in taxable earnings.",
+            "example": true
+          }
+        },
+        "required": [],
+        "minProperties": 1
+      },
+      "SalaryStructureCreate": {
+        "type": "object",
+        "description": "Input for creating SalaryStructure.",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Unique structure name.",
+            "example": "Standard monthly salary",
+            "minLength": 1
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentAmount"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "name",
+          "currency",
+          "components"
+        ]
+      },
+      "SalaryStructure": {
+        "type": "object",
+        "description": "Persisted SalaryStructure record.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique record identifier.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "name": {
+            "type": "string",
+            "description": "Unique structure name.",
+            "example": "Standard monthly salary",
+            "minLength": 1
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentAmount"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "currency",
+          "components"
+        ]
+      },
+      "SalaryStructurePage": {
+        "type": "object",
+        "description": "Paginated results.",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryStructure"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ]
+      },
+      "SalaryStructureUpdate": {
+        "type": "object",
+        "description": "Partial update; omitted fields are unchanged.",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Unique structure name.",
+            "example": "Standard monthly salary",
+            "minLength": 1
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentAmount"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [],
+        "minProperties": 1
+      },
+      "EmployeeCompensationCreate": {
+        "type": "object",
+        "description": "Input for creating EmployeeCompensation.",
+        "additionalProperties": false,
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "description": "Employee identifier from Employee Management System.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "salaryStructureId": {
+            "type": "string",
+            "description": "Assigned salary structure.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "description": "First effective day.",
+            "format": "date",
+            "example": "2026-12-01"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Business reason or supporting explanation.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Annual compensation review"
+          }
+        },
+        "required": [
+          "employeeId",
+          "salaryStructureId",
+          "effectiveFrom",
+          "reason"
+        ]
+      },
+      "EmployeeCompensation": {
+        "type": "object",
+        "description": "Persisted EmployeeCompensation record.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique record identifier.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "employeeId": {
+            "type": "string",
+            "description": "Employee identifier from Employee Management System.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "salaryStructureId": {
+            "type": "string",
+            "description": "Assigned salary structure.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "description": "First effective day.",
+            "format": "date",
+            "example": "2026-12-01"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Business reason or supporting explanation.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Annual compensation review"
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "salaryStructureId",
+          "effectiveFrom",
+          "reason"
+        ]
+      },
+      "EmployeeCompensationPage": {
+        "type": "object",
+        "description": "Paginated results.",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeCompensation"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ]
+      },
+      "PayrollRunCreate": {
+        "type": "object",
+        "description": "Input for creating PayrollRun.",
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "Payroll month in YYYY-MM format.",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-12"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "employeeIds": {
+            "type": "array",
+            "description": "Explicit employee scope; omit to include all eligible employees.",
+            "items": {
+              "type": "string",
+              "description": "Employee identifier from Employee Management System.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "period",
+          "currency"
+        ]
+      },
+      "PayrollRun": {
+        "type": "object",
+        "description": "Persisted PayrollRun record.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique record identifier.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "period": {
+            "type": "string",
+            "description": "Payroll month in YYYY-MM format.",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-12"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "employeeIds": {
+            "type": "array",
+            "description": "Explicit employee scope; omit to include all eligible employees.",
+            "items": {
+              "type": "string",
+              "description": "Employee identifier from Employee Management System.",
+              "format": "uuid",
+              "example": "123e4567-e89b-42d3-a456-426614174000"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "status": {
+            "type": "string",
+            "description": "Payroll lifecycle state.",
+            "enum": [
+              "DRAFT",
+              "CALCULATED",
+              "VALIDATED",
+              "APPROVED",
+              "FINALIZED",
+              "CANCELLED"
+            ],
+            "example": "DRAFT"
+          }
+        },
+        "required": [
+          "id",
+          "period",
+          "currency",
+          "status"
+        ]
+      },
+      "PayrollRunPage": {
+        "type": "object",
+        "description": "Paginated results.",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollRun"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ]
+      },
+      "TaxDeclarationCreate": {
+        "type": "object",
+        "description": "Input for creating TaxDeclaration.",
+        "additionalProperties": false,
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "description": "Employee identifier from Employee Management System.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "taxYear": {
+            "type": "string",
+            "description": "Tax year label.",
+            "example": "2026-2027"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Tax jurisdiction code.",
+            "example": "IN"
+          },
+          "declaredAmount": {
+            "type": "string",
+            "description": "Declared eligible deduction amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          }
+        },
+        "required": [
+          "employeeId",
+          "taxYear",
+          "jurisdiction",
+          "declaredAmount",
+          "currency"
+        ]
+      },
+      "TaxDeclaration": {
+        "type": "object",
+        "description": "Persisted TaxDeclaration record.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique record identifier.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "employeeId": {
+            "type": "string",
+            "description": "Employee identifier from Employee Management System.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "taxYear": {
+            "type": "string",
+            "description": "Tax year label.",
+            "example": "2026-2027"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Tax jurisdiction code.",
+            "example": "IN"
+          },
+          "declaredAmount": {
+            "type": "string",
+            "description": "Declared eligible deduction amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "taxYear",
+          "jurisdiction",
+          "declaredAmount",
+          "currency"
+        ]
+      },
+      "TaxDeclarationPage": {
+        "type": "object",
+        "description": "Paginated results.",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxDeclaration"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ]
+      },
+      "TaxDeclarationUpdate": {
+        "type": "object",
+        "description": "Partial update; omitted fields are unchanged.",
+        "additionalProperties": false,
+        "properties": {
+          "taxYear": {
+            "type": "string",
+            "description": "Tax year label.",
+            "example": "2026-2027"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Tax jurisdiction code.",
+            "example": "IN"
+          },
+          "declaredAmount": {
+            "type": "string",
+            "description": "Declared eligible deduction amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          }
+        },
+        "required": [],
+        "minProperties": 1
+      },
+      "BonusCreate": {
+        "type": "object",
+        "description": "Input for creating Bonus.",
+        "additionalProperties": false,
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "description": "Employee identifier from Employee Management System.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "period": {
+            "type": "string",
+            "description": "Payroll month in YYYY-MM format.",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-12"
+          },
+          "type": {
+            "type": "string",
+            "description": "Adjustment category.",
+            "enum": [
+              "BONUS",
+              "INCENTIVE",
+              "ARREARS"
+            ],
+            "example": "BONUS"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Gross adjustment amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Business reason or supporting explanation.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Annual compensation review"
+          }
+        },
+        "required": [
+          "employeeId",
+          "period",
+          "type",
+          "amount",
+          "currency",
+          "reason"
+        ]
+      },
+      "Bonus": {
+        "type": "object",
+        "description": "Persisted Bonus record.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique record identifier.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "employeeId": {
+            "type": "string",
+            "description": "Employee identifier from Employee Management System.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "period": {
+            "type": "string",
+            "description": "Payroll month in YYYY-MM format.",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-12"
+          },
+          "type": {
+            "type": "string",
+            "description": "Adjustment category.",
+            "enum": [
+              "BONUS",
+              "INCENTIVE",
+              "ARREARS"
+            ],
+            "example": "BONUS"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Gross adjustment amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Business reason or supporting explanation.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Annual compensation review"
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "period",
+          "type",
+          "amount",
+          "currency",
+          "reason"
+        ]
+      },
+      "BonusPage": {
+        "type": "object",
+        "description": "Paginated results.",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bonus"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ]
+      },
+      "BonusUpdate": {
+        "type": "object",
+        "description": "Partial update; omitted fields are unchanged.",
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "Payroll month in YYYY-MM format.",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-12"
+          },
+          "type": {
+            "type": "string",
+            "description": "Adjustment category.",
+            "enum": [
+              "BONUS",
+              "INCENTIVE",
+              "ARREARS"
+            ],
+            "example": "BONUS"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Gross adjustment amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Business reason or supporting explanation.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Annual compensation review"
+          }
+        },
+        "required": [],
+        "minProperties": 1
+      },
+      "ReimbursementCreate": {
+        "type": "object",
+        "description": "Input for creating Reimbursement.",
+        "additionalProperties": false,
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "description": "Employee identifier from Employee Management System.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "period": {
+            "type": "string",
+            "description": "Payroll month in YYYY-MM format.",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-12"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Claimed amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "expenseDate": {
+            "type": "string",
+            "description": "Date expense was incurred.",
+            "format": "date",
+            "example": "2026-12-01"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Business reason or supporting explanation.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Annual compensation review"
+          }
+        },
+        "required": [
+          "employeeId",
+          "period",
+          "amount",
+          "currency",
+          "expenseDate",
+          "reason"
+        ]
+      },
+      "Reimbursement": {
+        "type": "object",
+        "description": "Persisted Reimbursement record.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique record identifier.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "employeeId": {
+            "type": "string",
+            "description": "Employee identifier from Employee Management System.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "period": {
+            "type": "string",
+            "description": "Payroll month in YYYY-MM format.",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-12"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Claimed amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "expenseDate": {
+            "type": "string",
+            "description": "Date expense was incurred.",
+            "format": "date",
+            "example": "2026-12-01"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Business reason or supporting explanation.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Annual compensation review"
+          },
+          "status": {
+            "type": "string",
+            "description": "Claim state.",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED"
+            ],
+            "example": "PENDING"
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "period",
+          "amount",
+          "currency",
+          "expenseDate",
+          "reason",
+          "status"
+        ]
+      },
+      "ReimbursementPage": {
+        "type": "object",
+        "description": "Paginated results.",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reimbursement"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 1
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ]
+      },
+      "Decision": {
+        "type": "object",
+        "description": "Business decision input.",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Business reason or supporting explanation.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "Annual compensation review"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "PayLine": {
+        "type": "object",
+        "description": "Calculated payroll line.",
+        "additionalProperties": false,
+        "properties": {
+          "componentId": {
+            "type": "string",
+            "description": "Component identifier.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "name": {
+            "type": "string",
+            "description": "Component display name.",
+            "example": "Basic salary"
+          },
+          "type": {
+            "type": "string",
+            "description": "Component classification.",
+            "enum": [
+              "EARNING",
+              "DEDUCTION",
+              "EMPLOYER_CONTRIBUTION"
+            ],
+            "example": "EARNING"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Calculated amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          }
+        },
+        "required": [
+          "componentId",
+          "name",
+          "type",
+          "amount"
+        ]
+      },
+      "Payslip": {
+        "type": "object",
+        "description": "Immutable finalized employee payroll statement.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Payslip ID.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "employeeId": {
+            "type": "string",
+            "description": "Employee identifier from Employee Management System.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "payrollRunId": {
+            "type": "string",
+            "description": "Finalized payroll run ID.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "period": {
+            "type": "string",
+            "description": "Payroll month in YYYY-MM format.",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "example": "2026-12"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayLine"
+            }
+          },
+          "grossPay": {
+            "type": "string",
+            "description": "Total earnings.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "totalDeductions": {
+            "type": "string",
+            "description": "Employee deductions.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "netPay": {
+            "type": "string",
+            "description": "Gross pay minus employee deductions.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "payrollRunId",
+          "period",
+          "currency",
+          "lines",
+          "grossPay",
+          "totalDeductions",
+          "netPay"
+        ]
+      },
+      "PayslipPage": {
+        "type": "object",
+        "description": "Paginated payslips.",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payslip"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "totalElements": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ]
+      },
+      "DisbursementCreate": {
+        "type": "object",
+        "description": "Request to initiate payment for finalized payroll.",
+        "additionalProperties": false,
+        "properties": {
+          "payrollRunId": {
+            "type": "string",
+            "description": "Finalized run ID.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Unique retry key; reuse only for identical requests.",
+            "minLength": 8,
+            "maxLength": 100,
+            "example": "payroll-2026-12-INR"
+          }
+        },
+        "required": [
+          "payrollRunId",
+          "idempotencyKey"
+        ]
+      },
+      "Disbursement": {
+        "type": "object",
+        "description": "Payment batch status.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Payment batch ID.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "payrollRunId": {
+            "type": "string",
+            "description": "Finalized run ID.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Unique retry key; reuse only for identical requests.",
+            "minLength": 8,
+            "maxLength": 100,
+            "example": "payroll-2026-12-INR"
+          },
+          "status": {
+            "type": "string",
+            "description": "Payment state.",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "PAID",
+              "PARTIALLY_PAID",
+              "FAILED"
+            ],
+            "example": "PENDING"
+          },
+          "totalAmount": {
+            "type": "string",
+            "description": "Total payment amount.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          }
+        },
+        "required": [
+          "id",
+          "payrollRunId",
+          "idempotencyKey",
+          "status",
+          "totalAmount",
+          "currency"
+        ]
+      },
+      "PayrollSummary": {
+        "type": "object",
+        "description": "Aggregated payroll totals for a single currency.",
+        "additionalProperties": false,
+        "properties": {
+          "payrollRunId": {
+            "type": "string",
+            "description": "Payroll run ID.",
+            "format": "uuid",
+            "example": "123e4567-e89b-42d3-a456-426614174000"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "pattern": "^[A-Z]{3}$",
+            "example": "INR"
+          },
+          "employeeCount": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 10
+          },
+          "grossPay": {
+            "type": "string",
+            "description": "Aggregate earnings.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "totalDeductions": {
+            "type": "string",
+            "description": "Aggregate employee deductions.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "netPay": {
+            "type": "string",
+            "description": "Aggregate net pay.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          },
+          "employerContributions": {
+            "type": "string",
+            "description": "Aggregate employer contributions.",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+            "example": "12500.00"
+          }
+        },
+        "required": [
+          "payrollRunId",
+          "currency",
+          "employeeCount",
+          "grossPay",
+          "totalDeductions",
+          "netPay",
+          "employerContributions"
+        ]
+      }
+    }
+  }
+}

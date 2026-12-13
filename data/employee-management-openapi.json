@@ -1,0 +1,2761 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Employee Management System API",
+    "version": "1.0.0",
+    "description": "REST API for employee records, organization structure, reporting hierarchy, employment lifecycle, leave and attendance. All endpoints are unauthenticated. JSON is used for normal payloads; errors use RFC 9457 Problem Details. Dates use ISO 8601 and timestamps include a UTC offset. UUIDs are server-generated. This contract is intended for development and mock environments; it is not safe to expose employee data publicly."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080/api/v1",
+      "description": "Local development server (example)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Employees",
+      "description": "Employee directory, lifecycle and reporting hierarchy."
+    },
+    {
+      "name": "Departments",
+      "description": "Organizational departments."
+    },
+    {
+      "name": "Designations",
+      "description": "Job titles and grades."
+    },
+    {
+      "name": "Leaves",
+      "description": "Leave application and decision workflow."
+    },
+    {
+      "name": "Attendance",
+      "description": "Employee attendance sessions."
+    }
+  ],
+  "paths": {
+    "/employees": {
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "operationId": "listEmployees",
+        "summary": "List employees",
+        "description": "Return matching records with pagination. Filters are combined using AND. Default sort is createdAt descending, then id ascending.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive search across names and codes.",
+            "schema": {
+              "type": "string",
+              "description": "Case-insensitive search across names and codes.",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "description": "Zero-based page index.",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "description": "Page size.",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Sort field and direction, separated by comma.",
+            "schema": {
+              "type": "string",
+              "description": "Sort field and direction, separated by comma.",
+              "examples": [
+                "createdAt,desc"
+              ]
+            }
+          },
+          {
+            "name": "departmentId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by department.",
+            "schema": {
+              "type": "string",
+              "description": "Filter by department.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          },
+          {
+            "name": "designationId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by designation.",
+            "schema": {
+              "type": "string",
+              "description": "Filter by designation.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filter by employment status.",
+            "schema": {
+              "type": "string",
+              "description": "Filter by employment status.",
+              "enum": [
+                "ACTIVE",
+                "ON_LEAVE",
+                "INACTIVE",
+                "TERMINATED"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Employees"
+        ],
+        "operationId": "createEmployee",
+        "summary": "Create employee",
+        "description": "Create a new record. Codes must be unique. Referenced resources must exist. New employees start ACTIVE with no manager.",
+        "responses": {
+          "201": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI of the created resource.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/employees/{employeeId}": {
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "operationId": "getEmployee",
+        "summary": "Get employee",
+        "description": "Retrieve a record by its identifier.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "description": "Employee identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Employees"
+        ],
+        "operationId": "updateEmployee",
+        "summary": "Update employee",
+        "description": "Update only supplied fields. Omitted fields remain unchanged. Codes are immutable. Null values are not accepted.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "description": "Employee identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Employees"
+        ],
+        "operationId": "deleteEmployee",
+        "summary": "Deactivate employee",
+        "description": "Set employee status to INACTIVE; retain historical records. Repeated deactivation succeeds.",
+        "responses": {
+          "204": {
+            "description": "Resource removed successfully; no response body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "description": "Employee identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/departments": {
+      "get": {
+        "tags": [
+          "Departments"
+        ],
+        "operationId": "listDepartments",
+        "summary": "List departments",
+        "description": "Return matching records with pagination. Filters are combined using AND. Default sort is createdAt descending, then id ascending.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive search across names and codes.",
+            "schema": {
+              "type": "string",
+              "description": "Case-insensitive search across names and codes.",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "description": "Zero-based page index.",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "description": "Page size.",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Sort field and direction, separated by comma.",
+            "schema": {
+              "type": "string",
+              "description": "Sort field and direction, separated by comma.",
+              "examples": [
+                "createdAt,desc"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Departments"
+        ],
+        "operationId": "createDepartment",
+        "summary": "Create department",
+        "description": "Create a new record. Codes must be unique. Referenced resources must exist. New employees start ACTIVE with no manager.",
+        "responses": {
+          "201": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Department"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI of the created resource.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartmentCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/departments/{departmentId}": {
+      "get": {
+        "tags": [
+          "Departments"
+        ],
+        "operationId": "getDepartment",
+        "summary": "Get department",
+        "description": "Retrieve a record by its identifier.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Department"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "required": true,
+            "description": "Department identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Department identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Departments"
+        ],
+        "operationId": "updateDepartment",
+        "summary": "Update department",
+        "description": "Update only supplied fields. Omitted fields remain unchanged. Codes are immutable. Null values are not accepted.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Department"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "required": true,
+            "description": "Department identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Department identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartmentUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Departments"
+        ],
+        "operationId": "deleteDepartment",
+        "summary": "Delete department",
+        "description": "Delete the record only when no employee references it; otherwise return 409.",
+        "responses": {
+          "204": {
+            "description": "Resource removed successfully; no response body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "required": true,
+            "description": "Department identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Department identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/designations": {
+      "get": {
+        "tags": [
+          "Designations"
+        ],
+        "operationId": "listDesignations",
+        "summary": "List designations",
+        "description": "Return matching records with pagination. Filters are combined using AND. Default sort is createdAt descending, then id ascending.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive search across names and codes.",
+            "schema": {
+              "type": "string",
+              "description": "Case-insensitive search across names and codes.",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "description": "Zero-based page index.",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "description": "Page size.",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Sort field and direction, separated by comma.",
+            "schema": {
+              "type": "string",
+              "description": "Sort field and direction, separated by comma.",
+              "examples": [
+                "createdAt,desc"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Designations"
+        ],
+        "operationId": "createDesignation",
+        "summary": "Create designation",
+        "description": "Create a new record. Codes must be unique. Referenced resources must exist. New employees start ACTIVE with no manager.",
+        "responses": {
+          "201": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Designation"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI of the created resource.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesignationCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/designations/{designationId}": {
+      "get": {
+        "tags": [
+          "Designations"
+        ],
+        "operationId": "getDesignation",
+        "summary": "Get designation",
+        "description": "Retrieve a record by its identifier.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Designation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "designationId",
+            "in": "path",
+            "required": true,
+            "description": "Designation identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Designation identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Designations"
+        ],
+        "operationId": "updateDesignation",
+        "summary": "Update designation",
+        "description": "Update only supplied fields. Omitted fields remain unchanged. Codes are immutable. Null values are not accepted.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Designation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "designationId",
+            "in": "path",
+            "required": true,
+            "description": "Designation identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Designation identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesignationUpdate"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Designations"
+        ],
+        "operationId": "deleteDesignation",
+        "summary": "Delete designation",
+        "description": "Delete the record only when no employee references it; otherwise return 409.",
+        "responses": {
+          "204": {
+            "description": "Resource removed successfully; no response body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "designationId",
+            "in": "path",
+            "required": true,
+            "description": "Designation identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Designation identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/employees/{employeeId}/manager": {
+      "put": {
+        "tags": [
+          "Employees"
+        ],
+        "operationId": "assignEmployeeManager",
+        "summary": "Assign employee manager",
+        "description": "Replace the direct manager assignment. Reject self-reporting and circular reporting relationships. Null removes the assignment.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "description": "Employee identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagerAssignment"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/employees/{employeeId}/direct-reports": {
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "operationId": "listDirectReports",
+        "summary": "List direct reports",
+        "description": "Return employees whose direct manager is the specified employee.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "description": "Employee identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "description": "Zero-based page index.",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "description": "Page size.",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/employees/{employeeId}/status": {
+      "put": {
+        "tags": [
+          "Employees"
+        ],
+        "operationId": "updateEmploymentStatus",
+        "summary": "Change employment status",
+        "description": "Replace employment status. TERMINATED is final; other states may transition to each other or TERMINATED. Repeating the current status is allowed.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Employee"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "description": "Employee identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Employee identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmploymentStatusUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/leaves": {
+      "post": {
+        "tags": [
+          "Leaves"
+        ],
+        "operationId": "createLeave",
+        "summary": "Apply for leave",
+        "description": "Create a PENDING request. End date must not precede start date. Reject overlaps with pending or approved leave for the same employee.",
+        "responses": {
+          "201": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Leave"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI of the created resource.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveCreate"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Leaves"
+        ],
+        "operationId": "listLeaves",
+        "summary": "List leave requests",
+        "description": "Filter leave requests by employee or workflow status.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeavePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "description": "Zero-based page index.",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "description": "Page size.",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by employee.",
+            "schema": {
+              "type": "string",
+              "description": "Filter by employee.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filter by state.",
+            "schema": {
+              "type": "string",
+              "description": "Filter by state.",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "CANCELLED"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/leaves/{leaveId}": {
+      "get": {
+        "tags": [
+          "Leaves"
+        ],
+        "operationId": "getLeave",
+        "summary": "Get leave request",
+        "description": "Retrieve a single leave request.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Leave"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "leaveId",
+            "in": "path",
+            "required": true,
+            "description": "Leave request identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Leave request identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/leaves/{leaveId}/decision": {
+      "put": {
+        "tags": [
+          "Leaves"
+        ],
+        "operationId": "decideLeave",
+        "summary": "Approve, reject or cancel leave",
+        "description": "PENDING may become APPROVED, REJECTED or CANCELLED. APPROVED may become CANCELLED before its start date. Other transitions return 409; repeating the current decision is allowed.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Leave"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "leaveId",
+            "in": "path",
+            "required": true,
+            "description": "Leave request identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Leave request identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveDecision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attendance/check-in": {
+      "post": {
+        "tags": [
+          "Attendance"
+        ],
+        "operationId": "checkInEmployee",
+        "summary": "Check in employee",
+        "description": "Open an attendance session for an active employee. Reject a second open session.",
+        "responses": {
+          "201": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attendance"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI of the created resource.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceCheckIn"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attendance/{attendanceId}/check-out": {
+      "put": {
+        "tags": [
+          "Attendance"
+        ],
+        "operationId": "checkOutEmployee",
+        "summary": "Check out employee",
+        "description": "Close an open session. Check-out must be later than check-in. Repeating the same timestamp succeeds; a different timestamp for a closed session returns 409.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attendance"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "attendanceId",
+            "in": "path",
+            "required": true,
+            "description": "Attendance record identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Attendance record identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Validated request payload.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceCheckOut"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attendance/{attendanceId}": {
+      "get": {
+        "tags": [
+          "Attendance"
+        ],
+        "operationId": "getAttendance",
+        "summary": "Get attendance record",
+        "description": "Retrieve an attendance session.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attendance"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "attendanceId",
+            "in": "path",
+            "required": true,
+            "description": "Attendance record identifier.",
+            "schema": {
+              "type": "string",
+              "description": "Attendance record identifier.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/attendance": {
+      "get": {
+        "tags": [
+          "Attendance"
+        ],
+        "operationId": "listAttendance",
+        "summary": "List attendance records",
+        "description": "Filter by employee and inclusive UTC check-in date range. Reject reversed date ranges.",
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendancePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based page index.",
+            "schema": {
+              "type": "integer",
+              "description": "Zero-based page index.",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "integer",
+              "description": "Page size.",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by employee.",
+            "schema": {
+              "type": "string",
+              "description": "Filter by employee.",
+              "format": "uuid",
+              "examples": [
+                "550e8400-e29b-41d4-a716-446655440000"
+              ]
+            }
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "description": "Start of date range.",
+            "schema": {
+              "type": "string",
+              "description": "Start of date range.",
+              "format": "date",
+              "examples": [
+                "2026-12-12"
+              ]
+            }
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "description": "End of date range.",
+            "schema": {
+              "type": "string",
+              "description": "End of date range.",
+              "format": "date",
+              "examples": [
+                "2026-12-12"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "EmployeeCreate": {
+        "type": "object",
+        "properties": {
+          "employeeCode": {
+            "type": "string",
+            "description": "Unique business identifier.",
+            "minLength": 1,
+            "maxLength": 30,
+            "examples": [
+              "EMP001"
+            ]
+          },
+          "firstName": {
+            "type": "string",
+            "description": "Given name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Family name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "description": "Unique work email address.",
+            "format": "email",
+            "examples": [
+              "employee@example.com"
+            ]
+          },
+          "departmentId": {
+            "type": "string",
+            "description": "Existing department identifier.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "designationId": {
+            "type": "string",
+            "description": "Existing designation identifier.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "joiningDate": {
+            "type": "string",
+            "description": "First day of employment.",
+            "format": "date",
+            "examples": [
+              "2026-12-12"
+            ]
+          }
+        },
+        "required": [
+          "employeeCode",
+          "firstName",
+          "lastName",
+          "email",
+          "departmentId",
+          "designationId",
+          "joiningDate"
+        ],
+        "additionalProperties": false
+      },
+      "EmployeeUpdate": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "description": "Given name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Family name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "description": "Unique work email address.",
+            "format": "email",
+            "examples": [
+              "employee@example.com"
+            ]
+          },
+          "departmentId": {
+            "type": "string",
+            "description": "Existing department identifier.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "designationId": {
+            "type": "string",
+            "description": "Existing designation identifier.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "joiningDate": {
+            "type": "string",
+            "description": "First day of employment.",
+            "format": "date",
+            "examples": [
+              "2026-12-12"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "Employee": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Resource identifier.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "employeeCode": {
+            "type": "string",
+            "description": "Unique business identifier.",
+            "minLength": 1,
+            "maxLength": 30,
+            "examples": [
+              "EMP001"
+            ]
+          },
+          "firstName": {
+            "type": "string",
+            "description": "Given name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Family name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "description": "Unique work email address.",
+            "format": "email",
+            "examples": [
+              "employee@example.com"
+            ]
+          },
+          "departmentId": {
+            "type": "string",
+            "description": "Existing department identifier.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "designationId": {
+            "type": "string",
+            "description": "Existing designation identifier.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "joiningDate": {
+            "type": "string",
+            "description": "First day of employment.",
+            "format": "date",
+            "examples": [
+              "2026-12-12"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "Current employment state.",
+            "enum": [
+              "ACTIVE",
+              "ON_LEAVE",
+              "INACTIVE",
+              "TERMINATED"
+            ]
+          },
+          "managerId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Direct manager identifier.",
+                "format": "uuid",
+                "examples": [
+                  "550e8400-e29b-41d4-a716-446655440000"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Creation timestamp.",
+            "format": "date-time",
+            "examples": [
+              "2026-12-12T09:00:00Z"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last modification timestamp.",
+            "format": "date-time",
+            "examples": [
+              "2026-12-12T09:00:00Z"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "employeeCode",
+          "firstName",
+          "lastName",
+          "email",
+          "departmentId",
+          "designationId",
+          "joiningDate",
+          "status",
+          "managerId",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "DepartmentCreate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Unique department code.",
+            "minLength": 1,
+            "maxLength": 30,
+            "examples": [
+              "ENG"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Department name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Department responsibilities.",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "DepartmentUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Department name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Department responsibilities.",
+            "maxLength": 1000
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "Department": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Resource identifier.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "Unique department code.",
+            "minLength": 1,
+            "maxLength": 30,
+            "examples": [
+              "ENG"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Department name.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Department responsibilities.",
+            "maxLength": 1000
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Creation timestamp.",
+            "format": "date-time",
+            "examples": [
+              "2026-12-12T09:00:00Z"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last modification timestamp.",
+            "format": "date-time",
+            "examples": [
+              "2026-12-12T09:00:00Z"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "DesignationCreate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Unique designation code.",
+            "minLength": 1,
+            "maxLength": 30,
+            "examples": [
+              "SE"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Job title.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "description": "Job grade.",
+            "maxLength": 30,
+            "examples": [
+              "G5"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "grade"
+        ],
+        "additionalProperties": false
+      },
+      "DesignationUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Job title.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "description": "Job grade.",
+            "maxLength": 30,
+            "examples": [
+              "G5"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "Designation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Resource identifier.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "Unique designation code.",
+            "minLength": 1,
+            "maxLength": 30,
+            "examples": [
+              "SE"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Job title.",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "Engineering"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "description": "Job grade.",
+            "maxLength": 30,
+            "examples": [
+              "G5"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Creation timestamp.",
+            "format": "date-time",
+            "examples": [
+              "2026-12-12T09:00:00Z"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last modification timestamp.",
+            "format": "date-time",
+            "examples": [
+              "2026-12-12T09:00:00Z"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "title",
+          "grade",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Problem type URI.",
+            "format": "uri-reference",
+            "examples": [
+              "about:blank"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Short error summary.",
+            "examples": [
+              "Validation failed"
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "description": "HTTP status code.",
+            "examples": [
+              400
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "description": "Human-readable explanation.",
+            "examples": [
+              "Email is invalid."
+            ]
+          },
+          "instance": {
+            "type": "string",
+            "description": "Request URI.",
+            "format": "uri-reference"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "Invalid field."
+                },
+                "message": {
+                  "type": "string",
+                  "description": "Validation message."
+                }
+              },
+              "required": [
+                "field",
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "detail"
+        ],
+        "additionalProperties": false
+      },
+      "EmployeePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Employee"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "description": "Zero-based page index.",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "description": "Requested page size.",
+            "minimum": 1
+          },
+          "totalElements": {
+            "type": "integer",
+            "description": "Total matching records.",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "description": "Total available pages.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "additionalProperties": false
+      },
+      "DepartmentPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Department"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "description": "Zero-based page index.",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "description": "Requested page size.",
+            "minimum": 1
+          },
+          "totalElements": {
+            "type": "integer",
+            "description": "Total matching records.",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "description": "Total available pages.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "additionalProperties": false
+      },
+      "DesignationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Designation"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "description": "Zero-based page index.",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "description": "Requested page size.",
+            "minimum": 1
+          },
+          "totalElements": {
+            "type": "integer",
+            "description": "Total matching records.",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "description": "Total available pages.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "additionalProperties": false
+      },
+      "ManagerAssignment": {
+        "type": "object",
+        "properties": {
+          "managerId": {
+            "description": "Existing manager ID, or null to remove assignment.",
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Manager ID.",
+                "format": "uuid",
+                "examples": [
+                  "550e8400-e29b-41d4-a716-446655440000"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "managerId"
+        ],
+        "additionalProperties": false
+      },
+      "EmploymentStatusUpdate": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Target employment state.",
+            "enum": [
+              "ACTIVE",
+              "ON_LEAVE",
+              "INACTIVE",
+              "TERMINATED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for status change.",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "LeaveCreate": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "description": "Employee requesting leave.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "description": "Leave category.",
+            "enum": [
+              "ANNUAL",
+              "SICK",
+              "UNPAID",
+              "OTHER"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "description": "First leave day, inclusive.",
+            "format": "date",
+            "examples": [
+              "2026-12-12"
+            ]
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Last leave day, inclusive.",
+            "format": "date",
+            "examples": [
+              "2026-12-12"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for leave.",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "employeeId",
+          "type",
+          "startDate",
+          "endDate",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "Leave": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Leave request ID.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "employeeId": {
+            "type": "string",
+            "description": "Employee requesting leave.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "description": "Leave category.",
+            "enum": [
+              "ANNUAL",
+              "SICK",
+              "UNPAID",
+              "OTHER"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "description": "First leave day, inclusive.",
+            "format": "date",
+            "examples": [
+              "2026-12-12"
+            ]
+          },
+          "endDate": {
+            "type": "string",
+            "description": "Last leave day, inclusive.",
+            "format": "date",
+            "examples": [
+              "2026-12-12"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for leave.",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "status": {
+            "type": "string",
+            "description": "Leave workflow state.",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED"
+            ]
+          },
+          "decisionReason": {
+            "type": "string",
+            "description": "Reason for the latest decision."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Submission time.",
+            "format": "date-time",
+            "examples": [
+              "2026-12-12T09:00:00Z"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "type",
+          "startDate",
+          "endDate",
+          "reason",
+          "status",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "LeaveDecision": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "description": "Requested decision.",
+            "enum": [
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for decision.",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "LeavePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Leave"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "description": "Zero-based page index.",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "description": "Requested page size.",
+            "minimum": 1
+          },
+          "totalElements": {
+            "type": "integer",
+            "description": "Total matching records.",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "description": "Total available pages.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "additionalProperties": false
+      },
+      "AttendanceCheckIn": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "description": "Employee checking in.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "checkInAt": {
+            "type": "string",
+            "description": "Actual check-in time.",
+            "format": "date-time",
+            "examples": [
+              "2026-12-12T09:00:00Z"
+            ]
+          }
+        },
+        "required": [
+          "employeeId",
+          "checkInAt"
+        ],
+        "additionalProperties": false
+      },
+      "AttendanceCheckOut": {
+        "type": "object",
+        "properties": {
+          "checkOutAt": {
+            "type": "string",
+            "description": "Actual check-out time.",
+            "format": "date-time",
+            "examples": [
+              "2026-12-12T09:00:00Z"
+            ]
+          }
+        },
+        "required": [
+          "checkOutAt"
+        ],
+        "additionalProperties": false
+      },
+      "Attendance": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Attendance record ID.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "employeeId": {
+            "type": "string",
+            "description": "Employee ID.",
+            "format": "uuid",
+            "examples": [
+              "550e8400-e29b-41d4-a716-446655440000"
+            ]
+          },
+          "checkInAt": {
+            "type": "string",
+            "description": "Check-in timestamp.",
+            "format": "date-time",
+            "examples": [
+              "2026-12-12T09:00:00Z"
+            ]
+          },
+          "checkOutAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Check-out timestamp.",
+                "format": "date-time",
+                "examples": [
+                  "2026-12-12T09:00:00Z"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "Attendance state.",
+            "enum": [
+              "OPEN",
+              "CLOSED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "employeeId",
+          "checkInAt",
+          "checkOutAt",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "AttendancePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attendance"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "description": "Zero-based page index.",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "description": "Requested page size.",
+            "minimum": 1
+          },
+          "totalElements": {
+            "type": "integer",
+            "description": "Total matching records.",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "description": "Total available pages.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Bad Request",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Bad Request",
+              "status": 400,
+              "detail": "Request validation failed."
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Not Found",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Not Found",
+              "status": 404,
+              "detail": "The requested or referenced resource does not exist."
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Conflict",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Conflict",
+              "status": 409,
+              "detail": "The request conflicts with existing data or business rules."
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Internal Server Error",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Internal Server Error",
+              "status": 500,
+              "detail": "An unexpected server error occurred."
+            }
+          }
+        }
+      }
+    }
+  }
+}

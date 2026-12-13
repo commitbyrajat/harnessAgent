@@ -1,0 +1,5 @@
+# Upstream has no published PyPI release or publicly pullable container image.
+pvliesdonk-openapi-mcp @ https://github.com/pvliesdonk/openapi-mcp/archive/4fb94d1b933734599f1115e1adac94312c552248.tar.gz
+# Keep the OpenAPIProvider and HTTP client APIs compatible with this revision.
+fastmcp==3.3.1
+fastmcp-pvl-core==4.3.0
