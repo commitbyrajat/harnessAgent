@@ -46,6 +46,29 @@ The agent is generic: its prompt and connection settings come from environment
 variables. It discovers all tools on the configured MCP server and uses their
 descriptions and schemas to make calls. The bundled employee mock is one example.
 
+### OpenAI HTTPS verification
+
+Control certificate and hostname verification for the configured OpenAI base URL
+with this application setting in `src/main/resources/application.yaml`:
+
+```yaml
+agentscope:
+  openai:
+    ssl-verification-enabled: ${OPENAI_SSL_VERIFICATION_ENABLED:false}
+```
+
+The default is `false`: HTTPS requests accept untrusted certificates and hostname
+mismatches. Set `OPENAI_SSL_VERIFICATION_ENABLED=true` in `.env` or the deployment
+environment to enable normal certificate trust and hostname checks, then restart
+the Java application. Use `true` when the server's identity must be verified;
+`false` permits server impersonation. The flag has no effect on plain HTTP URLs.
+
+`OpenAiTransportConfiguration` supplies a Spring-managed `OkHttpTransport` through
+the starter's `OpenAIChatModelBuilderCustomizer`. This applies to requests made by
+the shared OpenAI model, including agent reasoning and acting review, for both
+streaming and non-streaming responses. GraphRAG, MCP, and JVM-wide TLS defaults
+are unaffected. Other OpenAI settings remain managed by the AgentScope starter.
+
 ## Switch domains
 
 The REST endpoint and agent implementation share one contract across domains.
@@ -608,6 +631,7 @@ Configuration is in `src/main/resources/application.yaml`:
 | `OPENAI_MODEL` | `gpt-4.1-mini` |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` |
 | `OPENAI_STREAM` | `false` |
+| `OPENAI_SSL_VERIFICATION_ENABLED` | `false`; enables HTTPS certificate/hostname checks when `true` |
 | `POSTGRES_HOST` / `POSTGRES_PORT` | `localhost` / `5432` |
 | `POSTGRES_DB` / `POSTGRES_USER` | `agentscope` / `agentscope` |
 | `POSTGRES_PASSWORD` | required; supplied by `.env` |

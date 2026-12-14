@@ -36,6 +36,8 @@ agentscope:
     model-name: ${OPENAI_MODEL:gpt-4.1-mini}
     base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
     stream: ${OPENAI_STREAM:false}
+    # Applies only to OpenAI HTTPS calls: true checks certificate trust and hostname.
+    ssl-verification-enabled: ${OPENAI_SSL_VERIFICATION_ENABLED:false}
 
 # Runtime infrastructure settings stay generic; business/domain guidance is indexed in GraphRAG.
 harness:
