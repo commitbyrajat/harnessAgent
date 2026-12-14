@@ -11,6 +11,7 @@ import io.agentscope.core.formatter.ResponseFormat;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;
+import io.agentscope.core.message.ToolResultState;
 import io.agentscope.core.middleware.ActingInput;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.middleware.ReasoningInput;
@@ -114,6 +115,21 @@ public final class ToolInstructionReviewer implements MiddlewareBase {
                   context.getSessionId(),
                   input.toolCalls().size());
               return review(pending, context, input)
+                  // Resolve the whole blocked batch before the SDK persists this failed turn.
+                  // Keep this before thenMany: errors from actual execution are not pre-dispatch
+                  // failures.
+                  .doOnError(error -> {
+                    boolean rejected =
+                        error instanceof InstructionReviewException review && review.rejected();
+                    BlockedToolResults.record(
+                        agent,
+                        context,
+                        input,
+                        rejected ? ToolResultState.DENIED : ToolResultState.ERROR,
+                        rejected
+                            ? "Tool execution was denied by instruction review; no tool was dispatched."
+                            : "Tool execution was blocked because instruction review failed; no tool was dispatched.");
+                  })
                   .doOnSuccess(ignored ->
                       log.info(
                           "Middleware decision: middleware=ToolInstructionReviewer hook=onActing sessionId={} elapsedMs={} outputDescription=tool batch allowed",

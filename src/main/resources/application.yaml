@@ -49,6 +49,8 @@ harness:
   default-user-id: ${HARNESS_USER_ID:local-user}
   max-iters: ${HARNESS_MAX_ITERS:12}
   call-timeout: ${HARNESS_CALL_TIMEOUT:PT2M}
+  # Repairs orphaned tool calls with synthetic errors on the next message, without replaying them.
+  pending-tool-recovery-enabled: ${HARNESS_PENDING_TOOL_RECOVERY_ENABLED:false}
   permission-mode: ${HARNESS_PERMISSION_MODE:BYPASS}
   mcp-url: ${MCP_SERVER_URL:http://localhost:8002/mcp}
   mcp-server-name: ${MCP_SERVER_NAME:api}

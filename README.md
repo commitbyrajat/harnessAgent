@@ -648,6 +648,7 @@ Configuration is in `src/main/resources/application.yaml`:
 | `HARNESS_USER_ID` | `local-user` |
 | `HARNESS_PERMISSION_MODE` | `BYPASS` |
 | `HARNESS_MAX_ITERS` / `HARNESS_CALL_TIMEOUT` | `12` / `PT2M` |
+| `HARNESS_PENDING_TOOL_RECOVERY_ENABLED` | `false` |
 | `HARNESS_WORKSPACE` | `.agentscope/workspace` |
 | `HARNESS_MEMORY_ISOLATION` | `USER` |
 | `HARNESS_MEMORY_HOOKS_ENABLED` | `true` |
@@ -658,6 +659,44 @@ Durations use ISO 8601 notation. Memory hooks extract facts after the first
 eligible call and throttle later extractions to the configured interval. Tools
 such as `memory_save` remain available when hooks are disabled. Ask the agent to
 remember a fact to explicitly save long-term memory.
+
+### Pending tool recovery and blocked batches
+
+Pending tool recovery defaults to `false`. Set
+`HARNESS_PENDING_TOOL_RECOVERY_ENABLED=true` to enable the SDK's recovery of tool
+calls that have no matching result in persisted session history. On the next
+ordinary message for the same user/session, the SDK inserts synthetic error
+results before continuing. This repairs older incomplete sessions without
+deleting their history or replaying the orphaned calls. Restart the Java
+application after changing this setting; no database cleanup is needed.
+
+Instruction middleware also completes newly blocked batches before the SDK
+persists the failed turn:
+
+- A policy rejection records `DENIED` results and retains HTTP 422.
+- An invalid/failed review records `ERROR` results and retains HTTP 502.
+- An acting-time retrieval failure records `ERROR` results and retains HTTP 503.
+
+Each result uses the original tool call ID and name. Cleanup runs before
+dispatch only, preserves existing results, and leaves SDK permission
+confirmations (`ASKING`) intact. Failures after execution starts are not labelled
+as unexecuted calls. Brief logs show the session, result state, and count:
+
+```text
+Blocked tool results recorded: sessionId=demo state=DENIED results=2
+```
+
+The original failed request still returns its error. A subsequent message can
+continue that session, including after an application restart. An interrupted
+tool may have already changed upstream records; a synthetic error does not prove
+that its effects were rolled back. Check the actual outcome before retrying a
+mutation. Pending permission confirmations still require the SDK's explicit
+confirmation flow.
+
+With the default `HARNESS_PENDING_TOOL_RECOVERY_ENABLED=false`, middleware cleanup
+still completes known blocked batches. Older unresolved turns require explicit
+recovery or manual reconciliation; otherwise a new message can produce
+`Pending tool calls exist without results`.
 
 ### Memory lifecycle logs
 

@@ -20,6 +20,7 @@ import org.springframework.validation.annotation.Validated;
  * @param defaultUserId memory namespace used when the REST caller omits userId; not authentication
  * @param maxIters maximum SDK reasoning/action iterations in one turn
  * @param callTimeout maximum synchronous wait for the complete REST turn
+ * @param pendingToolRecoveryEnabled whether new messages repair orphaned calls with error results
  * @param permissionMode SDK tool-permission behavior, independent of instruction review and caller
  *     authentication
  * @param mcpUrl complete MCP endpoint, including the server's MCP path
@@ -43,6 +44,7 @@ public record HarnessProperties(
     @NotBlank String defaultUserId,
     @Min(1) int maxIters,
     @NotNull Duration callTimeout,
+    boolean pendingToolRecoveryEnabled,
     @NotNull PermissionMode permissionMode,
     @NotNull URI mcpUrl,
     @NotBlank String mcpServerName,

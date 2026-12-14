@@ -14,7 +14,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import io.agentscope.core.agent.RuntimeContext;
+import io.agentscope.core.message.ToolResultBlock;
+import io.agentscope.core.message.ToolResultState;
+import io.agentscope.core.state.AgentState;
 import io.agentscope.core.tool.mcp.McpClientBuilder;
+import io.agentscope.core.util.MessageUtils;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.agentscope.harness.agent.tool.MemorySaveTool;
 import java.net.InetSocketAddress;
@@ -189,6 +193,9 @@ class HarnessMcpIntegrationTest {
         payloadLogs.start();
         payloadLogger.addAppender(payloadLogs);
         assertEquals(false, context.getBean(MiddlewareLoggingProperties.class).logPayloads());
+        assertEquals(
+            false,
+            context.getBean(HarnessAgent.class).getDelegate().isPendingToolRecoveryEnabled());
         int port = ((WebServerApplicationContext) context).getWebServer().getPort();
         URI endpoint = URI.create("http://127.0.0.1:" + port + "/api/chat");
 
@@ -484,6 +491,18 @@ class HarnessMcpIntegrationTest {
         failedCategory.set(null);
 
         var agent = context.getBean(HarnessAgent.class);
+        // Check persisted failed turns before recovery can conceal a missing-result regression.
+        for (String category :
+            List.of("tool-instructions", "business-rules", "security-policies")) {
+          assertCompletedBlockedTurn(agent, userId, "denied-" + category, ToolResultState.DENIED);
+        }
+        assertCompletedBlockedTurn(agent, userId, "invalid-decision", ToolResultState.ERROR);
+        assertCompletedBlockedTurn(agent, userId, "acting-unavailable", ToolResultState.ERROR);
+        var afterRejection =
+            chat(
+                endpoint,
+                "{\"sessionId\":\"denied-tool-instructions\",\"message\":\"Continue after the rejection.\"}");
+        assertEquals(200, afterRejection.statusCode(), afterRejection.body());
         var runtime = RuntimeContext.builder().userId(userId).sessionId("integration-demo").build();
         new MemorySaveTool(agent.workspaceFor(userId, "integration-demo"))
             .memorySave(runtime, "- " + memoryMarker);
@@ -524,6 +543,29 @@ class HarnessMcpIntegrationTest {
             "Users must not share long-term memory by default");
 
         int port = ((WebServerApplicationContext) restarted).getWebServer().getPort();
+        // These sessions had no follow-up before restart; PostgreSQL must retain their results.
+        for (String session :
+            List.of(
+                "denied-business-rules",
+                "denied-security-policies",
+                "invalid-decision",
+                "acting-unavailable")) {
+          assertCompletedBlockedTurn(
+              agent,
+              userId,
+              session,
+              session.startsWith("denied-") ? ToolResultState.DENIED : ToolResultState.ERROR);
+          var continued =
+              chat(
+                  URI.create("http://127.0.0.1:" + port + "/api/chat"),
+                  JSON.writeValueAsString(
+                      java.util.Map.of(
+                          "sessionId",
+                          session,
+                          "message",
+                          "Continue after the previous blocked turn.")));
+          assertEquals(200, continued.statusCode(), continued.body());
+        }
         var restored =
             chat(
                 URI.create("http://127.0.0.1:" + port + "/api/chat"),
@@ -644,6 +686,21 @@ class HarnessMcpIntegrationTest {
     }
   }
 
+  /** Verifies actual stored call/result correlation before a resumed turn can repair history. */
+  private static void assertCompletedBlockedTurn(
+      HarnessAgent agent, String userId, String sessionId, ToolResultState expected) {
+    AgentState state =
+        agent.getStateStore().get(userId, sessionId, "agent_state", AgentState.class).orElseThrow();
+    assertTrue(MessageUtils.pendingToolUseIds(state.getContext()).isEmpty(), sessionId);
+    var results =
+        state.getContext().stream()
+            .flatMap(message -> message.getContentBlocks(ToolResultBlock.class).stream())
+            .toList();
+    assertEquals(1, results.size(), sessionId);
+    assertEquals("call_employees_1", results.getFirst().getId());
+    assertEquals(expected, results.getFirst().getState());
+  }
+
   /**
    * Starts an isolated Spring context against local stubs while retaining configured Compose
    * database/MCP. Stable agent/user IDs plus a new workspace let the restart assertions distinguish
@@ -677,6 +734,7 @@ class HarnessMcpIntegrationTest {
             "--harness.mcp-server-name=integration-api",
             "--harness.system-prompt=Use the available tools to help the user.",
             "--harness.memory-hooks-enabled=false",
+            "--harness.pending-tool-recovery-enabled=false",
             "--harness.middleware.log-payloads=" + workspace.equals("fresh-workspace"),
             "--harness.workspace=" + temporaryDirectory.resolve(workspace));
   }

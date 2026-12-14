@@ -9,6 +9,7 @@ import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
+import io.agentscope.core.message.ToolResultState;
 import io.agentscope.core.middleware.ActingInput;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.middleware.ReasoningInput;
@@ -195,6 +196,14 @@ public final class GraphRagInstructionMiddleware implements MiddlewareBase {
               // Security queries include ChatRequest.message here; tool/business normally reuse
               // chunks retrieved with that message during reasoning in this same turn.
               return load(context, "onActing", input.toolCalls().size() + " proposed tool calls")
+                  // Only retrieval errors reach this handler; downstream tools have not run yet.
+                  .doOnError(error ->
+                      BlockedToolResults.record(
+                          agent,
+                          context,
+                          input,
+                          ToolResultState.ERROR,
+                          "Tool execution was blocked because required instructions could not be retrieved; no tool was dispatched."))
                   .flatMapMany(instructions -> {
                     reviewer.addInstructions(context, category, instructions);
                     payloads.write(

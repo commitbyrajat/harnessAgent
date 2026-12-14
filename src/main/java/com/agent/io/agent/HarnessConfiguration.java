@@ -92,6 +92,8 @@ public class HarnessConfiguration {
             // Custom middleware logs descriptions; SDK tracing could include full prompts and tool
             // data.
             .enableAgentTracingLog(false)
+            // Configure recovery of incomplete persisted turns before the next ordinary message.
+            .enablePendingToolRecovery(properties.pendingToolRecoveryEnabled())
             .middleware(toolLogging)
             .sysPrompt(properties.systemPrompt())
             .workspace(properties.workspace())
