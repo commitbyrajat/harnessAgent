@@ -118,6 +118,35 @@ for the style enforced by the formatter.
 GraphRAG must be running at `http://127.0.0.1:8081` by default. Its API is
 documented at `http://127.0.0.1:8081/swagger-ui/index.html`.
 
+At startup, a Spring `ApplicationRunner` checks all six configured instruction
+sources through the same `GraphRagInstructionClient` used by the middleware. It
+sends sequential `POST /api/knowledge/retrieve` requests with the configured
+category queries and retrieval settings, appending synthetic startup task context
+because no chat request exists yet. Each request is bounded by `GRAPHRAG_TIMEOUT`;
+all six checks can therefore take up to six times that timeout. Sequential probes
+avoid contention on GraphRAG servers that serialize retrieval work.
+Success requires HTTP 200, a successful response envelope, and nonempty chunks
+matching the configured source within the accepted size limit. A reachable HTTP
+endpoint alone is not reported as a successful instruction response.
+
+```text
+GraphRAG startup check started: sources=6
+GraphRAG startup response received: category=system-prompt source=system-prompt.md httpStatus=200 chunks=1 chars=1800 elapsedMs=125
+GraphRAG startup check complete: status=OK received=6/6 elapsedMs=900
+```
+
+Each successful category emits one brief response log; failures emit a warning
+with the category and error type. An incomplete check reports `status=DEGRADED`
+and `startupContinues=true`. This check is diagnostic and runs before application
+readiness; chat retrieval still returns HTTP 503 if its required instructions
+cannot be loaded. With `GRAPHRAG_ENABLED=false`, a skipped check is logged and no
+probe requests are sent. Startup probes do not call the LLM, invoke tools, save a
+conversation, or populate the per-turn instruction cache. Logs contain metadata
+only, independently of `HARNESS_MIDDLEWARE_LOG_PAYLOADS`. Successful startup
+retrieval confirms the harness application's instruction client received usable
+GraphRAG chunks; it does not exercise a complete agent conversation or guarantee
+that future task-specific retrievals will succeed.
+
 Six `GraphRagInstructionMiddleware` instances retrieve indexed source chunks through
 `POST /api/knowledge/retrieve` at these lifecycle hooks:
 

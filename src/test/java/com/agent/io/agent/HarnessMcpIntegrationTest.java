@@ -178,6 +178,13 @@ class HarnessMcpIntegrationTest {
     var payloadLogs = new ListAppender<ILoggingEvent>();
     try {
       try (var context = startApplication(modelServer, graphRag, "workspace", userId, agentName)) {
+        assertEquals(
+            InstructionCategory.values().length,
+            instructionRequests.size(),
+            "Startup must verify responses from all configured instruction sources");
+        assertTrue(modelRequests.isEmpty(), "Startup retrieval must not invoke the model");
+        // Keep the following documentation and per-turn assertions independent of startup probes.
+        instructionRequests.clear();
         // Boot initializes Logback at startup, so attach after it has reset logger appenders.
         payloadLogs.start();
         payloadLogger.addAppender(payloadLogs);
