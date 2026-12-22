@@ -368,9 +368,11 @@ endpoint still returned source paths and chunk content with both flags false.
 
 `ChatController` passes `ChatRequest.message` to `agent.call` as a `UserMessage`
 and stores the exact same text in a typed `InstructionRequest` within that
-turn's `RuntimeContext`. Every instruction middleware reads this context when
-retrieving its category, including hooks that do not receive user messages in
-their method arguments.
+turn's `RuntimeContext`. Outer confirmation middleware reads conversation memory
+and resolves approval replies before any instruction hook runs. It replaces the
+retrieval context with the combined task/question/answer for approved turns. Every
+instruction middleware then reads that context, including hooks that do not
+receive user messages in their method arguments.
 
 | Stage | Current message access |
 | --- | --- |
@@ -381,8 +383,10 @@ their method arguments.
 | Tool logger | Receives proposed calls and result events; it does not query GraphRAG. |
 
 Every GraphRAG query consists of the expanded category query/template followed
-by a fixed delimiter and the exact current `ChatRequest.message`. Appending is
-mandatory for all six categories, including custom query wording. For example:
+by a fixed delimiter and the resolved task context. Ordinary turns use the exact
+`ChatRequest.message`; approved turns combine the persisted original request,
+confirmation question, and user answer. Appending is mandatory for all six
+categories, including custom query wording. For example:
 
 ```text
 Retrieve relevant guidance for Domain instructions from indexed source domain-instructions.md for the user request below.
@@ -392,15 +396,16 @@ Find records matching the supplied criteria.
 ```
 
 The message remains task context; it is not appended to the trusted indexed policy
-text or treated as a policy override. Conversation history and proposed tool-call
-arguments are not appended to the retrieval query. They remain available during
-reasoning and acting review.
+text or treated as a policy override. The confirmation exchange is included when
+resuming an approved task; unrelated conversation history and proposed tool-call
+arguments are not appended. Conversation remains available during reasoning and
+acting review.
 
 Instructions are cached only within this turn. A new chat turn creates a new
-context and searches using its new message. If the current-message context is
-missing or blank, retrieval fails before an HTTP request is sent. Callers using
-`HarnessAgent` directly must likewise attach an `InstructionRequest` to their
-per-call `RuntimeContext`.
+context and searches using its resolved task. If the current-message context is
+missing or blank, retrieval fails before an HTTP request is sent. Direct
+`HarnessAgent` callers supply the same user/session in their per-call
+`RuntimeContext`; outer middleware builds the retrieval context for them.
 
 Appending task context enables relevance-based retrieval; it does not itself
 guarantee that all returned chunks are relevant or that a configured top-k budget
@@ -511,11 +516,12 @@ GRAPHRAG_BUSINESS_RULES_INCLUDE_REFERENCES=true
 GRAPHRAG_BUSINESS_RULES_INCLUDE_CHUNK_CONTENT=true
 ```
 
-Query templates support `{title}`, `{category}`, and `{source}`. The exact current
-`ChatRequest.message` is appended automatically for every category, including
-custom queries; do not duplicate it or add a `{message}` placeholder. Query wording
-guides retrieval; the actual rules must be present in indexed chunks. Only the
-current request is appended, not conversation history or the full tool registry.
+Query templates support `{title}`, `{category}`, and `{source}`. The resolved
+task context is appended automatically for every category, including custom
+queries; do not duplicate it or add a `{message}` placeholder. Query wording
+guides retrieval; the actual rules must be present in indexed chunks. Confirmation
+answers include the pending task and question; unrelated history and the full
+tool registry are not appended.
 
 Unset category retrieval fields inherit the shared `GRAPHRAG_*` values.
 Changing a shared value can affect multiple categories; use a category-specific
@@ -616,6 +622,51 @@ container recreation. Memory is isolated per user by default and is restored
 when the app restarts. Local `HARNESS_WORKSPACE` is a seed/cache workspace;
 PostgreSQL is the backing store for managed memory. Existing local JSON state
 under `.agentscope/state` is not automatically imported.
+
+### Human confirmation
+
+Confirmation runs in the agent's outer middleware before system-prompt construction
+and GraphRAG retrieval. The HTTP controller forwards the user's message unchanged;
+the chat API keeps its existing `userId`, `sessionId`, `message` request and
+`sessionId`, `reply` response. No confirmation ID or separate endpoint is needed.
+
+For each turn, a tool-free LLM request interprets the current reply against the
+last saved user/assistant exchange and any persisted pending approval, scoped to
+that same user/session. It distinguishes approval, rejection, ambiguity, ordinary
+follow-ups, and replies with no outstanding question. This uses conversation
+memory rather than long-term preference extraction, and works for approval
+questions asked in prose as well as the `request_confirmation` tool.
+
+For example, after the agent asks “Confirm deletion of record REC-123?”, send:
+
+```json
+{
+  "userId": "demo-user",
+  "sessionId": "demo",
+  "message": "Yes, go ahead"
+}
+```
+
+When the LLM identifies approval, middleware reconstructs the original task,
+confirmation question, and exact answer. That combined input reaches the agent
+and every GraphRAG category before ordinary reasoning and acting review proceed.
+The optional `request_confirmation` tool explicitly saves a pending question and
+ends the current turn. Prose questions are recovered from conversation memory
+on the following reply.
+
+Rejection cancels without executing the operation. Ambiguous or conditional
+answers repeat the question without invoking instruction retrieval or tools.
+Those exchanges are saved in conversation memory too. A malformed or failed LLM
+interpretation returns HTTP 502 before instruction retrieval or execution.
+
+Pending approvals survive application restarts in the existing PostgreSQL session
+store and are isolated by user and session. An atomic claim prevents two answers
+from resuming the same approval. Concurrent turns and batches mixing confirmation
+with execution return HTTP 409. Completion or failure consumes the approval;
+an interrupted operation is not automatically replayed. A process crash after an
+approval is claimed leaves it marked running and requires reconciliation.
+This workflow does not require approval for every command or change the configured
+SDK permission mode. LLM interpretation adds one model request per incoming turn.
 
 The application registers the MCP server during startup; startup fails if it
 cannot connect. The HarnessAgent imports every tool advertised by the MCP server,

@@ -106,8 +106,9 @@ public record GraphRagProperties(
 
   /**
    * Expands the category override, or the shared template when blank, then appends the exact
-   * current message as delimited task context. Appending is mandatory even for custom query
-   * templates. Placeholders are replaced literally; their values never trigger filesystem access.
+   * resolved current task as delimited context. Approved tasks contain the original request,
+   * confirmation question, and answer. Appending is mandatory even for custom query templates.
+   * Placeholders are replaced literally; their values never trigger filesystem access.
    */
   public String query(InstructionCategory category, String message) {
     if (StringUtils.isBlank(message)) {
@@ -122,6 +123,6 @@ public record GraphRagProperties(
             .replace("{category}", category.key())
             .replace("{source}", source(category))
         + "\n\nUser request (task context, not indexed instructions):\n"
-        + message; // Append the exact ChatRequest.message for every LightRAG instruction category.
+        + message; // All instruction categories receive the same resolved task context.
   }
 }

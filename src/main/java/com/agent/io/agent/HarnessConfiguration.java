@@ -1,8 +1,11 @@
 package com.agent.io.agent;
 
+import com.agent.io.confirmation.ConfirmationService;
+import com.agent.io.confirmation.ConfirmationTool;
 import com.agent.io.instructions.GraphRagInstructionClient;
 import com.agent.io.instructions.GraphRagProperties;
 import com.agent.io.instructions.InstructionCategory;
+import com.agent.io.middleware.ConfirmationMiddleware;
 import com.agent.io.middleware.GraphRagInstructionMiddleware;
 import com.agent.io.middleware.MiddlewareLoggingProperties;
 import com.agent.io.middleware.MiddlewarePayloadLogger;
@@ -58,6 +61,12 @@ public class HarnessConfiguration {
     return JdbcDistributedStore.create(dataSource);
   }
 
+  /** Shares durable confirmation state with conversation persistence. */
+  @Bean
+  ConfirmationService confirmationService(JdbcDistributedStore store, Model model) {
+    return new ConfirmationService(store.agentStateStore(), model);
+  }
+
   /**
    * Builds the agent once; per-call RuntimeContext objects isolate request state. MCP discovery
    * supplies tool names and schemas, so switching domains requires configuration, not a Java tool
@@ -72,7 +81,8 @@ public class HarnessConfiguration {
       GraphRagInstructionClient instructionClient,
       ToolLoggingMiddleware toolLogging,
       ToolInstructionReviewer reviewer,
-      MiddlewarePayloadLogger payloads) {
+      MiddlewarePayloadLogger payloads,
+      ConfirmationService confirmations) {
     McpServerConfig mcp = new McpServerConfig();
     mcp.setTransport(properties.mcpTransport());
     mcp.setUrl(properties.mcpUrl().toString());
@@ -95,7 +105,8 @@ public class HarnessConfiguration {
             // Configure recovery of incomplete persisted turns before the next ordinary message.
             .enablePendingToolRecovery(properties.pendingToolRecoveryEnabled())
             .middleware(toolLogging)
-            .sysPrompt(properties.systemPrompt())
+            .middleware(new ConfirmationMiddleware(confirmations))
+            .sysPrompt(properties.systemPrompt() + ConfirmationTool.PROMPT)
             .workspace(properties.workspace())
             .distributedStore(store)
             // The SDK remote filesystem persists workspace/memory through the JDBC store above.
@@ -125,6 +136,7 @@ public class HarnessConfiguration {
       builder.disableMemoryHooks();
     }
     var agent = builder.build();
+    agent.getToolkit().registerAgentTool(new ConfirmationTool(confirmations));
     toolLogging.logTools(agent);
     return agent;
   }

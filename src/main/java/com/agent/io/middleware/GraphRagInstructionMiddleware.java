@@ -238,8 +238,7 @@ public final class GraphRagInstructionMiddleware implements MiddlewareBase {
           context.getSessionId(),
           inputDescription,
           ObjectUtils.allNotNull(cached));
-      // Read the original ChatRequest.message saved by ChatController, not an inferred tool
-      // message.
+      // Outer agent middleware resolves replies against conversation memory before these hooks run.
       InstructionRequest request = context.get(InstructionRequest.class);
       return (ObjectUtils.anyNull(cached)
               // The client appends this message to the category query before sending it to

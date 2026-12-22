@@ -116,7 +116,15 @@ class HarnessMcpIntegrationTest {
           if (!request.path("tools").isEmpty()) {
             modelRequests.add(request);
           }
-          boolean review = request.path("messages").toString().contains("proposedToolCalls");
+          boolean interpretation =
+              request
+                  .path("messages")
+                  .get(0)
+                  .path("content")
+                  .asText()
+                  .contains("Interpret the current user message against the saved conversation");
+          boolean review =
+              !interpretation && request.path("messages").toString().contains("proposedToolCalls");
           if (review) {
             reviewRequests.add(request);
           }
@@ -139,29 +147,33 @@ class HarnessMcpIntegrationTest {
           }
           boolean textResponse = review || hasToolResult || request.path("tools").isEmpty();
           String message =
-              review
-                  ? JSON.writeValueAsString(
-                      java.util.Map.of(
-                          "role",
-                          "assistant",
-                          "content",
-                          invalidReview.get() ? "invalid review" : "{\"allowed\":" + allowed + "}"))
-                  : textResponse
-                      ? """
-                      {"role":"assistant","content":"Mock employee page retrieved."}
-                      """
-                      : """
-                      {"role":"assistant","content":null,"tool_calls":[{
-                        "id":"call_employees_1","type":"function","function":{
-                          "name":"integration-api__listEmployees",
-                          "arguments":%s
-                        }}]}
-                      """
-                          .formatted(
-                              JSON.writeValueAsString(
-                                  """
-                                  {"page":0,"size":20}
-                                  """));
+              interpretation
+                  ? "{\"role\":\"assistant\",\"content\":\"{\\\"decision\\\":\\\"CONTINUE\\\"}\"}"
+                  : review
+                      ? JSON.writeValueAsString(
+                          java.util.Map.of(
+                              "role",
+                              "assistant",
+                              "content",
+                              invalidReview.get()
+                                  ? "invalid review"
+                                  : "{\"allowed\":" + allowed + "}"))
+                      : textResponse
+                          ? """
+                          {"role":"assistant","content":"Mock employee page retrieved."}
+                          """
+                          : """
+                          {"role":"assistant","content":null,"tool_calls":[{
+                            "id":"call_employees_1","type":"function","function":{
+                              "name":"integration-api__listEmployees",
+                              "arguments":%s
+                            }}]}
+                          """
+                              .formatted(
+                                  JSON.writeValueAsString(
+                                      """
+                                      {"page":0,"size":20}
+                                      """));
           String response =
               """
               {"id":"chatcmpl-test","object":"chat.completion","created":1,
