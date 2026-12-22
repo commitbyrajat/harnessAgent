@@ -334,6 +334,7 @@ class HarnessMcpIntegrationTest {
           }
           boolean domain = category == InstructionCategory.DOMAIN_INSTRUCTIONS;
           assertEquals(domain ? "hybrid" : "naive", retrieval.path("mode").asText());
+          assertEquals(domain ? 14 : 20, retrieval.path("top_k").asInt());
           assertEquals(domain ? 9 : 32, retrieval.path("chunk_top_k").asInt());
           assertEquals(domain ? 4096 : 12000, retrieval.path("max_total_tokens").asInt());
           assertEquals(!domain, retrieval.path("include_references").asBoolean());
@@ -606,6 +607,7 @@ class HarnessMcpIntegrationTest {
                   body.path("query").asText().endsWith("List employees, page 0 with size 20."));
               assertTrue(
                   body.has("mode")
+                      && body.has("top_k")
                       && body.has("chunk_top_k")
                       && body.has("max_total_tokens")
                       && body.has("include_references")
@@ -725,6 +727,7 @@ class HarnessMcpIntegrationTest {
             "--graphrag.base-url=http://127.0.0.1:" + graphRag.getAddress().getPort(),
             "--graphrag.queries.tool-instructions=Fetch configured tool guidance from {source} for {category}.",
             "--graphrag.retrieval.domain-instructions.mode=hybrid",
+            "--graphrag.retrieval.domain-instructions.top-k=14",
             "--graphrag.retrieval.domain-instructions.chunk-top-k=9",
             "--graphrag.retrieval.domain-instructions.max-total-tokens=4096",
             "--graphrag.retrieval.domain-instructions.include-references=false",

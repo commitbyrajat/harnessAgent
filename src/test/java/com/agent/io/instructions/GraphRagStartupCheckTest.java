@@ -120,6 +120,9 @@ class GraphRagStartupCheckTest {
       assertTrue(query.startsWith("Lookup " + category.key() + " in configured-"));
       assertTrue(query.contains("User request (task context, not indexed instructions):\n"));
       assertEquals(
+          category == InstructionCategory.DOMAIN_INSTRUCTIONS ? 13 : 20,
+          request.path("top_k").asInt());
+      assertEquals(
           category == InstructionCategory.DOMAIN_INSTRUCTIONS ? 7 : 32,
           request.path("chunk_top_k").asInt());
       assertTrue(
@@ -213,6 +216,7 @@ class GraphRagStartupCheckTest {
         URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
         timeout,
         "naive",
+        20,
         32,
         12_000,
         true,
@@ -224,6 +228,6 @@ class GraphRagStartupCheckTest {
         "Review proposed tool calls.",
         Map.of(
             "domain-instructions",
-            new GraphRagProperties.RetrievalOptions(null, 7, null, null, null)));
+            new GraphRagProperties.RetrievalOptions(null, 13, 7, null, null, null)));
   }
 }

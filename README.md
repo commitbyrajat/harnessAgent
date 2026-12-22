@@ -275,6 +275,7 @@ Middleware payload: middleware=ToolLoggingMiddleware category=tools hook=onActin
 | `GRAPHRAG_BASE_URL` | `http://127.0.0.1:8081` |
 | `GRAPHRAG_TIMEOUT` | `PT15S` per retrieval |
 | `GRAPHRAG_MODE` | `naive` (original document chunks) |
+| `GRAPHRAG_TOP_K` | `20` |
 | `GRAPHRAG_CHUNK_TOP_K` | `32` |
 | `GRAPHRAG_MAX_TOTAL_TOKENS` | `12000` |
 | `GRAPHRAG_INCLUDE_REFERENCES` | `true` |
@@ -287,7 +288,7 @@ With `HARNESS_MIDDLEWARE_LOG_PAYLOADS=true`, filter for these directions:
 
 | Direction | Exact contents |
 | --- | --- |
-| `graphragRequest` | HTTP method, endpoint URL, and the exact JSON request body sent to GraphRAG, including the query, current chat message, and all five retrieval options. |
+| `graphragRequest` | HTTP method, endpoint URL, and the exact JSON request body sent to GraphRAG, including the query, current chat message, and all six retrieval options. |
 | `graphragResponse` | Actual HTTP status code and raw response body, captured before validation/filtering, including unsuccessful or malformed responses. |
 | `instructions` | The source-filtered, deduplicated instruction text that the agent accepts from that response. |
 
@@ -309,8 +310,8 @@ proposed calls.
 
 ### Per-middleware retrieval settings
 
-All five request options can be overridden separately for each instruction
-category. Shared `GRAPHRAG_MODE`, `GRAPHRAG_CHUNK_TOP_K`,
+All six request options can be overridden separately for each instruction
+category. Shared `GRAPHRAG_MODE`, `GRAPHRAG_TOP_K`, `GRAPHRAG_CHUNK_TOP_K`,
 `GRAPHRAG_MAX_TOTAL_TOKENS`, `GRAPHRAG_INCLUDE_REFERENCES`, and
 `GRAPHRAG_INCLUDE_CHUNK_CONTENT` values remain the defaults. A category override
 changes only its specified fields; unset fields inherit the shared values.
@@ -329,6 +330,7 @@ Append a suffix from this table to any prefix:
 | Suffix | GraphRAG JSON field | Shared default |
 | --- | --- | --- |
 | `MODE` | `mode` | `naive` |
+| `TOP_K` | `top_k` | `20` |
 | `CHUNK_TOP_K` | `chunk_top_k` | `32` |
 | `MAX_TOTAL_TOKENS` | `max_total_tokens` | `12000` |
 | `INCLUDE_REFERENCES` | `include_references` | `true` |
@@ -338,6 +340,7 @@ For example, put the following in `.env` and restart the Java application:
 
 ```properties
 GRAPHRAG_DOMAIN_INSTRUCTIONS_MODE=hybrid
+GRAPHRAG_DOMAIN_INSTRUCTIONS_TOP_K=20
 GRAPHRAG_DOMAIN_INSTRUCTIONS_CHUNK_TOP_K=16
 GRAPHRAG_DOMAIN_INSTRUCTIONS_MAX_TOTAL_TOKENS=6000
 GRAPHRAG_DOMAIN_INSTRUCTIONS_INCLUDE_REFERENCES=true
@@ -487,6 +490,7 @@ The property mappings are in
 | `SOURCE` | Select the indexed document accepted for that category |
 | `QUERY` | Override only that category's retrieval query wording; blank uses `GRAPHRAG_QUERY_TEMPLATE` |
 | `MODE` | Choose `naive`, `local`, `global`, `hybrid`, or `mix` |
+| `TOP_K` | Set a positive requested entity/relation retrieval count |
 | `CHUNK_TOP_K` | Set a positive requested chunk count |
 | `MAX_TOTAL_TOKENS` | Set a positive retrieval token budget |
 | `INCLUDE_REFERENCES` | Request references from GraphRAG (`true` or `false`) |
@@ -500,6 +504,7 @@ Other categories retain their existing configuration.
 GRAPHRAG_BUSINESS_RULES_SOURCE=business-rules.md
 GRAPHRAG_BUSINESS_RULES_QUERY=Retrieve relevant validation rules and workflow constraints from {source} for the user request below.
 GRAPHRAG_BUSINESS_RULES_MODE=naive
+GRAPHRAG_BUSINESS_RULES_TOP_K=20
 GRAPHRAG_BUSINESS_RULES_CHUNK_TOP_K=16
 GRAPHRAG_BUSINESS_RULES_MAX_TOTAL_TOKENS=6000
 GRAPHRAG_BUSINESS_RULES_INCLUDE_REFERENCES=true

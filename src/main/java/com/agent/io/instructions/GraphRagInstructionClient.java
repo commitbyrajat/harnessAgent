@@ -74,6 +74,7 @@ public final class GraphRagInstructionClient implements AutoCloseable {
                               // instruction query.
                               "query", properties.query(category, message),
                               "mode", options.mode(),
+                              "top_k", options.topK(),
                               "chunk_top_k", options.chunkTopK(),
                               "max_total_tokens", options.maxTotalTokens(),
                               "include_references", options.includeReferences(),

@@ -457,9 +457,9 @@ class GraphRagInstructionMiddlewareTest {
             true,
             Map.of(
                 "tool-instructions",
-                new GraphRagProperties.RetrievalOptions("global", 7, 2048, true, false),
+                new GraphRagProperties.RetrievalOptions("global", 11, 7, 2048, true, false),
                 "business-rules",
-                new GraphRagProperties.RetrievalOptions(null, 5, null, null, null)));
+                new GraphRagProperties.RetrievalOptions(null, null, 5, null, null, null)));
     try (var client = new GraphRagInstructionClient(properties)) {
       for (InstructionCategory category : InstructionCategory.values()) {
         client.retrieve(category, USER_MESSAGE).block();
@@ -469,6 +469,8 @@ class GraphRagInstructionMiddlewareTest {
       JsonNode request = requests.get(category.ordinal());
       boolean tool = category == InstructionCategory.TOOL_INSTRUCTIONS;
       assertEquals(tool ? "global" : "naive", request.path("mode").asText());
+      assertEquals(tool ? 11 : 20, request.path("top_k").asInt());
+      assertTrue(request.path("top_k").isIntegralNumber());
       assertEquals(
           tool ? 7 : category == InstructionCategory.BUSINESS_RULES ? 5 : 32,
           request.path("chunk_top_k").asInt());
@@ -664,6 +666,7 @@ class GraphRagInstructionMiddlewareTest {
         URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
         Duration.ofSeconds(3),
         "naive",
+        20,
         32,
         12_000,
         includeReferences,

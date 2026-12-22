@@ -18,6 +18,24 @@ import org.springframework.core.env.SystemEnvironmentPropertySource;
  * Exercises real YAML placeholders, environment names, fallback precedence, and nested validation.
  */
 class GraphRagPropertiesTest {
+  /** The shared top-k default and environment override apply to every category. */
+  @Test
+  void bindsSharedTopKAndDefault() {
+    for (Map<String, ?> environment :
+        java.util.List.<Map<String, ?>>of(Map.of(), Map.of("GRAPHRAG_TOP_K", "27"))) {
+      runner(environment)
+          .run(context -> {
+            assertNull(context.getStartupFailure());
+            var properties = context.getBean(GraphRagProperties.class);
+            int expected = environment.isEmpty() ? 20 : 27;
+            assertEquals(expected, properties.topK());
+            for (InstructionCategory category : InstructionCategory.values()) {
+              assertEquals(expected, properties.retrieval(category).topK());
+            }
+          });
+    }
+  }
+
   /** Verifies every supported per-category environment variable resolves into a typed setting. */
   @Test
   void bindsAllCategoryEnvironmentOverrides() {
@@ -25,6 +43,7 @@ class GraphRagPropertiesTest {
     for (InstructionCategory category : InstructionCategory.values()) {
       String prefix = "GRAPHRAG_" + category.key().replace('-', '_').toUpperCase(Locale.ROOT);
       environment.put(prefix + "_MODE", "hybrid");
+      environment.put(prefix + "_TOP_K", String.valueOf(20 + category.ordinal()));
       environment.put(prefix + "_CHUNK_TOP_K", String.valueOf(10 + category.ordinal()));
       environment.put(prefix + "_MAX_TOTAL_TOKENS", String.valueOf(2000 + category.ordinal()));
       environment.put(prefix + "_INCLUDE_REFERENCES", "false");
@@ -37,6 +56,7 @@ class GraphRagPropertiesTest {
           for (InstructionCategory category : InstructionCategory.values()) {
             var options = properties.retrieval(category);
             assertEquals("hybrid", options.mode());
+            assertEquals(20 + category.ordinal(), options.topK());
             assertEquals(10 + category.ordinal(), options.chunkTopK());
             assertEquals(2000 + category.ordinal(), options.maxTotalTokens());
             assertEquals(false, options.includeReferences());
@@ -54,6 +74,7 @@ class GraphRagPropertiesTest {
     runner(Map.of("GRAPHRAG_TOOL_INSTRUCTIONS_CHUNK_TOP_K", "6"))
         .withPropertyValues(
             "graphrag.mode=mix",
+            "graphrag.top-k=31",
             "graphrag.chunk-top-k=23",
             "graphrag.max-total-tokens=7000",
             "graphrag.include-references=false",
@@ -64,6 +85,7 @@ class GraphRagPropertiesTest {
           for (InstructionCategory category : InstructionCategory.values()) {
             var options = properties.retrieval(category);
             assertEquals("mix", options.mode());
+            assertEquals(31, options.topK());
             assertEquals(
                 category == InstructionCategory.TOOL_INSTRUCTIONS ? 6 : 23, options.chunkTopK());
             assertEquals(7000, options.maxTotalTokens());
@@ -80,6 +102,12 @@ class GraphRagPropertiesTest {
         Map.of(
                 "GRAPHRAG_DOMAIN_INSTRUCTIONS_MODE",
                 "unsupported",
+                "GRAPHRAG_TOP_K",
+                "0",
+                "GRAPHRAG_TOOL_INSTRUCTIONS_TOP_K",
+                "-1",
+                "GRAPHRAG_SKILLS_TOP_K",
+                "0",
                 "GRAPHRAG_BUSINESS_RULES_CHUNK_TOP_K",
                 "0",
                 "GRAPHRAG_SECURITY_POLICIES_MAX_TOTAL_TOKENS",

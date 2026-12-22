@@ -22,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
  * @param baseUrl GraphRAG service root, without the retrieval endpoint suffix
  * @param timeout HTTP connection/request timeout for each retrieval
  * @param mode GraphRAG retrieval strategy, independent of the agent lifecycle hook
+ * @param topK requested entity/relation retrieval count for graph-based modes
  * @param chunkTopK maximum requested count of task-relevant instruction chunks
  * @param maxTotalTokens retrieval token budget sent to GraphRAG
  * @param includeReferences shared default for requesting source references
@@ -43,6 +44,7 @@ public record GraphRagProperties(
     @NotNull URI baseUrl,
     @NotNull Duration timeout,
     @NotNull @Pattern(regexp = "naive|local|global|hybrid|mix") String mode,
+    @Min(1) int topK,
     @Min(1) int chunkTopK,
     @Min(1) int maxTotalTokens,
     boolean includeReferences,
@@ -58,6 +60,7 @@ public record GraphRagProperties(
    * Nullable category overrides; an omitted field inherits its shared setting.
    *
    * @param mode retrieval strategy; null inherits the shared mode
+   * @param topK entity/relation retrieval count; null inherits the shared count
    * @param chunkTopK requested chunk count; null inherits the shared count
    * @param maxTotalTokens retrieval token budget; null inherits the shared budget
    * @param includeReferences whether references are requested; false is an explicit override
@@ -65,6 +68,7 @@ public record GraphRagProperties(
    */
   public record RetrievalOptions(
       @Pattern(regexp = "naive|local|global|hybrid|mix") String mode,
+      @Min(1) Integer topK,
       @Min(1) Integer chunkTopK,
       @Min(1) Integer maxTotalTokens,
       Boolean includeReferences,
@@ -76,12 +80,13 @@ public record GraphRagProperties(
   public RetrievalOptions retrieval(InstructionCategory category) {
     var defaults =
         new RetrievalOptions(
-            mode, chunkTopK, maxTotalTokens, includeReferences, includeChunkContent);
+            mode, topK, chunkTopK, maxTotalTokens, includeReferences, includeChunkContent);
     Map<String, RetrievalOptions> overrides = ObjectUtils.getIfNull(retrieval, Map::of);
     RetrievalOptions override =
         ObjectUtils.getIfNull(overrides.get(category.key()), () -> defaults);
     return new RetrievalOptions(
         ObjectUtils.getIfNull(override.mode(), mode),
+        ObjectUtils.getIfNull(override.topK(), topK),
         ObjectUtils.getIfNull(override.chunkTopK(), chunkTopK),
         ObjectUtils.getIfNull(override.maxTotalTokens(), maxTotalTokens),
         ObjectUtils.getIfNull(override.includeReferences(), includeReferences),

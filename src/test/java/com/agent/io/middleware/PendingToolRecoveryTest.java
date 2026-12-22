@@ -148,6 +148,7 @@ class PendingToolRecoveryTest {
                 URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
                 Duration.ofSeconds(3),
                 "naive",
+                20,
                 32,
                 12_000,
                 true,
