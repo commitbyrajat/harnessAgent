@@ -16,6 +16,7 @@ import com.agent.io.confirmation.ConfirmationTool;
 import com.agent.io.instructions.GraphRagInstructionClient;
 import com.agent.io.instructions.GraphRagProperties;
 import com.agent.io.instructions.InstructionCategory;
+import com.agent.io.middleware.AgentDiagnosticsMiddleware;
 import com.agent.io.middleware.ConfirmationMiddleware;
 import com.agent.io.middleware.GraphRagInstructionMiddleware;
 import com.agent.io.middleware.MiddlewareLoggingProperties;
@@ -238,6 +239,7 @@ class ConfirmationFlowTest {
             .toolkit(toolkit)
             .stateStore(store)
             .permissionContext(PermissionContextState.builder().mode(PermissionMode.BYPASS).build())
+            .middleware(new AgentDiagnosticsMiddleware())
             .middleware(new ConfirmationMiddleware(confirmations))
             .middleware(reviewer);
     for (var category : InstructionCategory.values()) {
@@ -360,6 +362,36 @@ class ConfirmationFlowTest {
             .getContext();
     assertEquals("Don't do it", history.get(history.size() - 2).getTextContent());
     assertTrue(history.getLast().getTextContent().startsWith("Cancelled"));
+  }
+
+  @Test
+  void confirmationReasonIsLoggedInNormalDiagnosticsWithoutChangingTheDecision() {
+    var logger =
+        (ch.qos.logback.classic.Logger)
+            org.slf4j.LoggerFactory.getLogger(com.agent.io.diagnostics.AgentDiagnostics.class);
+    var logs =
+        new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+    logs.start();
+    logger.addAppender(logs);
+    try {
+      chat(TASK);
+      interpretation.set(
+          "{\"decision\":\"CLARIFY\",\"reason\":\"The reply changes the target rather than approving the pending operation.\"}");
+      assertTrue(chat("Yes, but use a different target").reply().contains("Please clarify"));
+      assertEquals(0, executions.get());
+      assertTrue(
+          logs.list.stream()
+              .anyMatch(
+                  entry -> entry.getFormattedMessage().contains("The reply changes the target")));
+      assertTrue(
+          logs.list.stream()
+              .anyMatch(entry ->
+                  entry.getFormattedMessage().contains("CONFIRMATION_AMBIGUOUS")
+                      && entry.getFormattedMessage().contains("no operation was dispatched")));
+    } finally {
+      logger.detachAppender(logs);
+      logs.stop();
+    }
   }
 
   @Test

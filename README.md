@@ -196,8 +196,10 @@ All registered tools remain discoverable; there is no tool-name allowlist.
 The generic review protocol is configured in `graphrag.acting-review-prompt` and
 can be overridden with `GRAPHRAG_ACTING_REVIEW_PROMPT`. It must request a JSON
 object containing a boolean `allowed` field. The default also requests a `reason`
-identifying the category, specific rule, and proposed call for a rejection. Boolean-only
-custom responses remain supported. Actual domain rules remain in
+identifying the conflict, plus structured `violations` containing call IDs,
+expected/observed facts, and policy citations (`category`, `source`, and an exact
+short `rule` excerpt). For contradictory policies, both rules are requested.
+Boolean-only custom responses remain supported and explicitly report missing evidence. Actual domain rules remain in
 GraphRAG. Reviews receive the conversation, application-supplied user/session IDs,
 proposed calls, the resolved `taskContext` (including an approval exchange when present),
 and the matching tool schemas, without access to executable tools.
@@ -560,14 +562,58 @@ the configured basename, exported environment variables overriding `.env`, and
 the category's query/chunk/token settings. HTTP 503 indicates retrieval or accepted
 content validation failed; HTTP 422 indicates the combined acting review rejected
 the proposed batch; HTTP 502 can indicate review failure or an invalid decision.
-For a fresh 422 diagnosis, set `HARNESS_MIDDLEWARE_LOG_PAYLOADS=true` and restart.
-Inspect `direction=rejectionReason` for the model's explanation and proposed tool
-names, and `direction=reviewRequest` for the actual task, schemas, and retrieved
-rules. This explanation is the review model's assessment; compare it with the
-supplied rule and arguments. Public 422 responses retain their generic message.
-Full payload logging includes conversation and instruction content; turn it off
-after diagnosis. Existing custom review prompts must request `reason` to supply
-the explanation; boolean-only responses report that no reason was supplied.
+For a fresh failure diagnosis, inspect normal `Agent diagnostic:` log entries;
+full payload logging is not required. Every entry contains a `turnId`, user/session,
+stage, code, readable `description`, and supporting `evidence`. A final
+`event=agent_turn_finished` entry preserves the original blocking description and
+summarizes proposals, dispatch attempts, results, model calls by role, and elapsed
+time. A dispatch attempt does not prove backend execution. A text-only model
+answer is reported as an observed outcome rather than an assumed failure.
+
+A policy rejection can look like this (illustrative):
+
+```json
+{
+  "event": "agent_diagnostic",
+  "stage": "acting_review",
+  "code": "REVIEW_MODEL_REJECTED",
+  "description": "The proposed status update omitted its required reason.",
+  "evidence": {
+    "reasonSource": "review_model",
+    "evidenceVerified": true,
+    "violations": [{
+      "callId": "call-1",
+      "toolName": "change_status",
+      "expected": "A non-empty reason field",
+      "observed": "reason field missing",
+      "policies": [{
+        "category": "business-rules",
+        "source": "business-rules.md",
+        "rule": "A status update requires a non-empty reason.",
+        "verified": true
+      }]
+    }]
+  }
+}
+```
+
+Citation verification checks that the source belongs to the supplied category,
+the quoted rule occurs in that source (ignoring whitespace differences), and the
+call ID belongs to the proposed batch. A contradiction needs two distinct verified
+rules. This verifies references, not the model's interpretation of the policies.
+Invalid/missing evidence is described in `evidenceValidationDescription`; it does
+not turn a rejected batch into an allowed one. Legacy custom prompts that return
+only `allowed` explicitly log that no explanation or evidence was supplied.
+
+Other descriptions include source/chunk counts for retrieval mismatches, actual
+character count versus limit, missing/invalid review fields, confirmation decisions
+and memory availability, and bounded text from failed tool results. Model-reported
+reasons and cited rule excerpts appear in normal logs. Common credential assignment
+patterns are redacted, but descriptions and failed tool messages can still contain
+business information. Full prompts, arguments, and successful result text remain
+behind `HARNESS_MIDDLEWARE_LOG_PAYLOADS=true`; use that flag only for deeper inspection.
+Public HTTP error messages and the chat request/response contract remain unchanged.
+No new environment variables are required.
 
 Content and retrieval changes do not require Java edits. To change lifecycle
 behavior itself, inspect

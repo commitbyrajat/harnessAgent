@@ -1,5 +1,7 @@
 package com.agent.io.middleware;
 
+import com.agent.io.diagnostics.AgentDiagnostics;
+import com.agent.io.diagnostics.DiagnosticFailure;
 import com.agent.io.instructions.GraphRagInstructionClient;
 import com.agent.io.instructions.GraphRagInstructionClient.Instructions;
 import com.agent.io.instructions.InstructionCategory;
@@ -275,13 +277,27 @@ public final class GraphRagInstructionMiddleware implements MiddlewareBase {
                 instructions.source(),
                 instructions.content().length());
           })
-          .doOnError(error ->
-              log.warn(
-                  "Middleware failed: category={} hook={} sessionId={} errorType={}",
-                  category.key(),
-                  hook,
-                  context.getSessionId(),
-                  error.getClass().getSimpleName()));
+          .doOnError(error -> {
+            if (error instanceof DiagnosticFailure failure) {
+              var evidence = new java.util.LinkedHashMap<String, Object>();
+              evidence.putAll(failure.evidence());
+              evidence.put("category", category.key());
+              AgentDiagnostics.blocked(
+                  context,
+                  "instruction_retrieval",
+                  failure.code(),
+                  failure.description(),
+                  evidence);
+            } else {
+              AgentDiagnostics.failure(context, "instruction_retrieval", error);
+            }
+            log.warn(
+                "Middleware failed: category={} hook={} sessionId={} errorType={}",
+                category.key(),
+                hook,
+                context.getSessionId(),
+                error.getClass().getSimpleName());
+          });
     });
   }
 

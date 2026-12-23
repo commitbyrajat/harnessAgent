@@ -1,5 +1,6 @@
 package com.agent.io.middleware;
 
+import com.agent.io.diagnostics.AgentDiagnostics;
 import com.agent.io.instructions.GraphRagInstructionClient.Instructions;
 import com.agent.io.instructions.InstructionCategory;
 import com.agent.io.instructions.InstructionRequest;
@@ -120,6 +121,7 @@ public final class ToolInstructionReviewer implements MiddlewareBase {
                   // Keep this before thenMany: errors from actual execution are not pre-dispatch
                   // failures.
                   .doOnError(error -> {
+                    AgentDiagnostics.failure(context, "acting_review", error);
                     boolean rejected =
                         error instanceof InstructionReviewException review && review.rejected();
                     BlockedToolResults.record(
@@ -164,16 +166,67 @@ public final class ToolInstructionReviewer implements MiddlewareBase {
     return Mono.defer(
             () -> {
               ReasoningInput reasoning = context.get(ReasoningInput.class);
-              if (ObjectUtils.anyNull(reasoning, instructions)
-                  || !instructions.keySet().equals(ACTING_CATEGORIES)) {
-                return Mono.<Void>error(new InstructionReviewException(false, null));
+              if (reasoning == null) {
+                return Mono.<Void>error(
+                    new InstructionReviewException(
+                        false,
+                        null,
+                        "REVIEW_CONTEXT_MISSING",
+                        "The acting review cannot run because no reasoning conversation or tool schemas were saved for this turn.",
+                        Map.of()));
+              }
+              if (instructions == null || !instructions.keySet().equals(ACTING_CATEGORIES)) {
+                var received =
+                    instructions == null ? Set.<InstructionCategory>of() : instructions.keySet();
+                var missing =
+                    ACTING_CATEGORIES.stream()
+                        .filter(category -> !received.contains(category))
+                        .map(InstructionCategory::key)
+                        .sorted()
+                        .toList();
+                return Mono.<Void>error(
+                    new InstructionReviewException(
+                        false,
+                        null,
+                        "ACTING_INSTRUCTIONS_MISSING",
+                        "The acting review is missing required instruction categories: "
+                            + missing
+                            + ".",
+                        Map.of(
+                            "missingCategories",
+                            missing,
+                            "receivedCategories",
+                            received.stream().map(InstructionCategory::key).sorted().toList())));
               }
               String guidance =
                   instructions.entrySet().stream()
                       .map(entry ->
-                          "\n\n## " + entry.getKey().title() + "\n" + entry.getValue().content())
+                          "\n\n## "
+                              + entry.getKey().title()
+                              + "\nCategory: "
+                              + entry.getKey().key()
+                              + "\nSource: "
+                              + entry.getValue().source()
+                              + "\n"
+                              + entry.getValue().content())
                       .collect(Collectors.joining());
               var names = input.toolCalls().stream().map(tool -> tool.getName()).toList();
+              var advertised =
+                  reasoning.tools().stream()
+                      .map(tool -> tool.getName())
+                      .collect(Collectors.toSet());
+              var missingSchemas =
+                  names.stream().filter(name -> !advertised.contains(name)).distinct().toList();
+              if (!missingSchemas.isEmpty()) {
+                AgentDiagnostics.info(
+                    context,
+                    "acting_review",
+                    "PROPOSED_TOOL_NOT_ADVERTISED",
+                    "Proposed tool names have no matching schema in this reasoning turn: "
+                        + missingSchemas
+                        + ".",
+                    Map.of("unmatchedTools", missingSchemas, "advertisedTools", advertised));
+              }
               InstructionRequest task = context.get(InstructionRequest.class);
               // Only schemas for proposed names are included; this selects review context, not an
               // allowlist.
@@ -212,6 +265,7 @@ public final class ToolInstructionReviewer implements MiddlewareBase {
                           "json_object"));
               // Calling Model directly avoids recursively entering the agent and exposes no
               // executable tools.
+              AgentDiagnostics.turn(context).reviewModelCalls.incrementAndGet();
               return model.stream(
                       messages,
                       List.of(),
@@ -239,7 +293,32 @@ public final class ToolInstructionReviewer implements MiddlewareBase {
                           "rawReviewOutput",
                           context,
                           () -> text))
-                  .map(text -> JsonUtils.getJsonCodec().fromJson(text, JsonNode.class))
+                  .map(text -> {
+                    JsonNode parsed;
+                    try {
+                      parsed = JsonUtils.getJsonCodec().fromJson(text, JsonNode.class);
+                    } catch (RuntimeException error) {
+                      throw new InstructionReviewException(
+                          false,
+                          error,
+                          "REVIEW_INVALID_JSON",
+                          text.isBlank()
+                              ? "The review model returned no JSON decision."
+                              : "The review model returned text that could not be parsed as JSON; no tool was dispatched.",
+                          Map.of("responseCharacters", text.length()));
+                    }
+                    if (parsed == null || !parsed.isObject()) {
+                      throw new InstructionReviewException(
+                          false,
+                          null,
+                          "REVIEW_INVALID_DECISION",
+                          "The review model returned "
+                              + (parsed == null ? "NULL" : parsed.getNodeType())
+                              + " instead of a JSON object containing boolean allowed.",
+                          Map.of("expected", "OBJECT"));
+                    }
+                    return parsed;
+                  })
                   .doOnNext(decision ->
                       payloads.write(
                           "ToolInstructionReviewer",
@@ -270,16 +349,38 @@ public final class ToolInstructionReviewer implements MiddlewareBase {
                   .flatMap(decision -> {
                     // Do not coerce strings such as "true" into authorization to execute a batch.
                     if (!decision.path("allowed").isBoolean()) {
-                      return Mono.<Void>error(new InstructionReviewException(false, null));
+                      return Mono.<Void>error(
+                          new InstructionReviewException(
+                              false,
+                              null,
+                              "REVIEW_INVALID_DECISION",
+                              "The review response must contain a JSON boolean named allowed; observed "
+                                  + decision.path("allowed").getNodeType()
+                                  + ".",
+                              Map.of(
+                                  "expected",
+                                  "BOOLEAN",
+                                  "observed",
+                                  decision.path("allowed").getNodeType().name())));
                     }
                     return decision.path("allowed").asBoolean()
                         ? Mono.<Void>empty()
-                        : Mono.<Void>error(new InstructionReviewException(true, null));
+                        : Mono.<Void>error(
+                            ReviewDiagnostics.rejected(decision, instructions, input));
                   });
             })
         .onErrorMap(error ->
             error instanceof InstructionReviewException
                 ? error
-                : new InstructionReviewException(false, error));
+                : new InstructionReviewException(
+                    false,
+                    error,
+                    "REVIEW_MODEL_FAILED",
+                    "The acting-review request failed before a valid allow/deny decision was obtained ("
+                        + AgentDiagnostics.rootCause(error).getClass().getSimpleName()
+                        + ").",
+                    Map.of(
+                        "rootCauseType",
+                        AgentDiagnostics.rootCause(error).getClass().getSimpleName())));
   }
 }

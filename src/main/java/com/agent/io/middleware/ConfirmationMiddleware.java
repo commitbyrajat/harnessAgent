@@ -2,6 +2,7 @@ package com.agent.io.middleware;
 
 import com.agent.io.confirmation.ConfirmationService;
 import com.agent.io.confirmation.ConfirmationTool;
+import com.agent.io.diagnostics.AgentDiagnostics;
 import com.agent.io.instructions.InstructionRequest;
 import io.agentscope.core.agent.Agent;
 import io.agentscope.core.agent.RuntimeContext;
@@ -51,6 +52,12 @@ public final class ConfirmationMiddleware implements MiddlewareBase {
       var session = new Session(context.getUserId(), context.getSessionId());
       var turn = new Object();
       if (running.putIfAbsent(session, turn) != null) {
+        AgentDiagnostics.blocked(
+            context,
+            "confirmation",
+            "SESSION_TURN_RUNNING",
+            "A turn is already running for this user/session; this request was not allowed to start another operation.",
+            java.util.Map.of());
         return Flux.error(
             new ResponseStatusException(
                 HttpStatus.CONFLICT, "A turn is already running in this session"));
@@ -64,6 +71,12 @@ public final class ConfirmationMiddleware implements MiddlewareBase {
         }
       }
       if (userIndex < 0) {
+        AgentDiagnostics.blocked(
+            context,
+            "confirmation",
+            "USER_MESSAGE_MISSING",
+            "Agent input contained no user message from which to resolve the task or confirmation.",
+            java.util.Map.of());
         running.remove(session, turn);
         return Flux.error(
             new IllegalArgumentException("A user message is required for confirmation context"));
@@ -115,6 +128,15 @@ public final class ConfirmationMiddleware implements MiddlewareBase {
               "Request confirmation in a separate batch before executing the operation.");
         }
       } catch (RuntimeException error) {
+        AgentDiagnostics.blocked(
+            context,
+            "confirmation",
+            "CONFIRMATION_DISPATCH_BLOCKED",
+            error instanceof ResponseStatusException status && status.getReason() != null
+                ? status.getReason()
+                : "The confirmation guard failed before tool dispatch.",
+            java.util.Map.of(
+                "proposedTools", input.toolCalls().stream().map(call -> call.getName()).toList()));
         BlockedToolResults.record(
             agent,
             context,

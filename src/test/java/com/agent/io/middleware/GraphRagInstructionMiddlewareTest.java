@@ -605,6 +605,54 @@ class GraphRagInstructionMiddlewareTest {
     }
   }
 
+  /** Normal diagnostics show the concrete source counts and the character-limit comparison. */
+  @Test
+  void retrievalDiagnosticsDescribeSourceMismatchAndSizeLimitWithPayloadsDisabled()
+      throws Exception {
+    Logger logger =
+        (Logger) LoggerFactory.getLogger(com.agent.io.diagnostics.AgentDiagnostics.class);
+    var logs = new ListAppender<ILoggingEvent>();
+    logs.start();
+    logger.addAppender(logs);
+    try (var client = new GraphRagInstructionClient(properties(10))) {
+      override.set(
+          "{\"status\":\"success\",\"data\":{\"chunks\":[{\"file_path\":\"other.md\",\"content\":\"PRIVATE_UNRELATED_BODY\"}]}}");
+      var mismatch =
+          assertThrows(
+              InstructionRetrievalException.class,
+              () ->
+                  middleware(InstructionCategory.SYSTEM_PROMPT, client)
+                      .onSystemPrompt(null, requestContext("mismatch"), "Prompt")
+                      .block());
+      assertEquals("RETRIEVAL_SOURCE_NOT_FOUND", mismatch.code());
+      assertEquals(1, mismatch.evidence().get("returnedChunks"));
+      assertEquals(0, mismatch.evidence().get("matchingChunks"));
+      assertTrue(mismatch.description().contains("1 chunks returned, 0 matched"));
+      override.set(null);
+      var oversized =
+          assertThrows(
+              InstructionRetrievalException.class,
+              () ->
+                  middleware(InstructionCategory.SYSTEM_PROMPT, client)
+                      .onSystemPrompt(null, requestContext("oversized"), "Prompt")
+                      .block());
+      assertEquals("RETRIEVAL_TEXT_TOO_LARGE", oversized.code());
+      assertEquals(10, oversized.evidence().get("characterLimit"));
+      assertTrue(oversized.description().contains("configured limit of 10"));
+      assertTrue(
+          logs.list.stream()
+              .anyMatch(entry ->
+                  entry.getFormattedMessage().contains("RETRIEVAL_TEXT_TOO_LARGE")
+                      && entry.getFormattedMessage().contains("configured limit of 10")));
+      assertFalse(
+          logs.list.stream()
+              .anyMatch(entry -> entry.getFormattedMessage().contains("PRIVATE_UNRELATED_BODY")));
+    } finally {
+      logger.detachAppender(logs);
+      logs.stop();
+    }
+  }
+
   /**
    * Captures exact HTTP payloads before filtering and preserves unsuccessful/malformed responses.
    */

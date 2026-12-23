@@ -1,5 +1,6 @@
 package com.agent.io.instructions;
 
+import com.agent.io.diagnostics.AgentDiagnostics;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.agentscope.core.util.JsonUtils;
 import java.net.URI;
@@ -64,7 +65,27 @@ public final class GraphRagInstructionClient implements AutoCloseable {
     // chain.
     return Mono.defer(
             () -> {
-              String source = properties.source(category);
+              if (StringUtils.isBlank(message)) {
+                throw new InstructionRetrievalException(
+                    "RETRIEVAL_TASK_MISSING",
+                    "No current user task or resolved confirmation context was available for "
+                        + category.key()
+                        + "; no GraphRAG request was sent.",
+                    null,
+                    Map.of("category", category.key()));
+              }
+              String source;
+              try {
+                source = properties.source(category);
+              } catch (IllegalArgumentException error) {
+                throw new InstructionRetrievalException(
+                    "RETRIEVAL_SOURCE_UNCONFIGURED",
+                    "No indexed source label was configured for "
+                        + category.key()
+                        + "; no GraphRAG request was sent.",
+                    error,
+                    Map.of("category", category.key()));
+              }
               var options = properties.retrieval(category);
               String body =
                   JsonUtils.getJsonCodec()
@@ -105,7 +126,20 @@ public final class GraphRagInstructionClient implements AutoCloseable {
             error instanceof InstructionRetrievalException
                 ? error
                 : new InstructionRetrievalException(
-                    "Cannot retrieve GraphRAG instructions for " + category.key(), error));
+                    "RETRIEVAL_REQUEST_FAILED",
+                    "Cannot retrieve GraphRAG instructions for "
+                        + category.key()
+                        + "; root cause: "
+                        + AgentDiagnostics.rootCause(error).getClass().getSimpleName()
+                        + ".",
+                    error,
+                    Map.of(
+                        "category",
+                        category.key(),
+                        "timeoutMs",
+                        properties.timeout().toMillis(),
+                        "rootCauseType",
+                        AgentDiagnostics.rootCause(error).getClass().getSimpleName())));
   }
 
   /**
@@ -115,33 +149,108 @@ public final class GraphRagInstructionClient implements AutoCloseable {
   private Instructions extract(HttpResponse<String> response, String source) {
     if (response.statusCode() != 200) {
       throw new InstructionRetrievalException(
-          "GraphRAG returned HTTP " + response.statusCode() + " while retrieving " + source);
+          "RETRIEVAL_HTTP_ERROR",
+          "GraphRAG returned HTTP " + response.statusCode() + " while retrieving " + source,
+          null,
+          Map.of("httpStatus", response.statusCode(), "expectedSource", source));
     }
-    JsonNode root = JsonUtils.getJsonCodec().fromJson(response.body(), JsonNode.class);
+    JsonNode root;
+    try {
+      root = JsonUtils.getJsonCodec().fromJson(response.body(), JsonNode.class);
+    } catch (RuntimeException error) {
+      throw new InstructionRetrievalException(
+          "RETRIEVAL_INVALID_JSON",
+          "GraphRAG returned HTTP 200 but its response was not valid JSON while retrieving "
+              + source
+              + ".",
+          error,
+          Map.of("expectedSource", source, "responseCharacters", response.body().length()));
+    }
+    if (root == null || !root.isObject()) {
+      throw new InstructionRetrievalException(
+          "RETRIEVAL_INVALID_ENVELOPE",
+          "GraphRAG returned HTTP 200 without a JSON object containing status and data.chunks for "
+              + source
+              + ".",
+          null,
+          Map.of("expectedSource", source));
+    }
     JsonNode chunks = root.path("data").path("chunks");
     if (!"success".equals(root.path("status").asText()) || !chunks.isArray()) {
       throw new InstructionRetrievalException(
-          "GraphRAG returned an unsuccessful retrieval for " + source);
+          "RETRIEVAL_INVALID_ENVELOPE",
+          "GraphRAG returned an unsuccessful retrieval for "
+              + source
+              + "; expected status=success and an array at data.chunks.",
+          null,
+          Map.of(
+              "expectedSource",
+              source,
+              "statusIsSuccess",
+              "success".equals(root.path("status").asText()),
+              "chunksType",
+              chunks.getNodeType().name()));
     }
     // Insertion order keeps the server's chunk sequence while eliminating repeated chunk bodies.
     var content = new LinkedHashSet<String>();
+    int matchingChunks = 0;
+    int emptyChunks = 0;
     for (JsonNode chunk : chunks) {
       // Each category trusts only its configured document, never other search results.
       if (basename(source).equals(basename(chunk.path("file_path").asText()))) {
+        matchingChunks++;
         String text = chunk.path("content").asText("").strip();
         if (StringUtils.isNotEmpty(text)) {
           content.add(text);
+        } else {
+          emptyChunks++;
         }
       }
     }
     if (content.isEmpty()) {
       throw new InstructionRetrievalException(
-          "GraphRAG returned no instruction chunks from " + source);
+          matchingChunks == 0 ? "RETRIEVAL_SOURCE_NOT_FOUND" : "RETRIEVAL_CONTENT_EMPTY",
+          "GraphRAG returned no instruction chunks from "
+              + source
+              + ": "
+              + chunks.size()
+              + " chunks returned, "
+              + matchingChunks
+              + " matched the expected source, and "
+              + emptyChunks
+              + " matching chunks had empty content.",
+          null,
+          Map.of(
+              "expectedSource",
+              source,
+              "returnedChunks",
+              chunks.size(),
+              "matchingChunks",
+              matchingChunks,
+              "emptyMatchingChunks",
+              emptyChunks));
     }
     String text = String.join("\n\n", content);
     if (text.length() > properties.maxInstructionCharacters()) {
       throw new InstructionRetrievalException(
-          "GraphRAG instructions exceed the size limit for " + source);
+          "RETRIEVAL_TEXT_TOO_LARGE",
+          "GraphRAG instructions exceed the size limit for "
+              + source
+              + ": "
+              + text.length()
+              + " accepted characters exceeds the configured limit of "
+              + properties.maxInstructionCharacters()
+              + ".",
+          null,
+          Map.of(
+              "expectedSource",
+              source,
+              "acceptedCharacters",
+              text.length(),
+              "characterLimit",
+              properties.maxInstructionCharacters(),
+              "acceptedChunks",
+              content.size()));
     }
     return new Instructions(source, text, content.size());
   }

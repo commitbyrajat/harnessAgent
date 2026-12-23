@@ -1,5 +1,6 @@
 package com.agent.io.instructions;
 
+import com.agent.io.diagnostics.DiagnosticFailure;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
@@ -88,12 +89,21 @@ public final class GraphRagStartupCheck implements ApplicationRunner {
           .onErrorResume(error -> {
             // Do not log response bodies or exception messages that might contain indexed text.
             log.warn(
-                "GraphRAG startup retrieval failed: category={} errorType={} elapsedMs={}",
+                "GraphRAG startup retrieval failed: category={} errorType={} elapsedMs={} code={} description={} evidence={}",
                 category.key(),
                 ObjectUtils.getIfNull(ExceptionUtils.getRootCause(error), error)
                     .getClass()
                     .getSimpleName(),
-                (System.nanoTime() - started) / 1_000_000);
+                (System.nanoTime() - started) / 1_000_000,
+                error instanceof DiagnosticFailure failure
+                    ? failure.code()
+                    : "STARTUP_RETRIEVAL_FAILED",
+                error instanceof DiagnosticFailure failure
+                    ? failure.description()
+                    : "The startup retrieval probe failed or timed out before validation completed.",
+                error instanceof DiagnosticFailure failure
+                    ? failure.evidence()
+                    : java.util.Map.of());
             return Mono.just(false);
           });
     });

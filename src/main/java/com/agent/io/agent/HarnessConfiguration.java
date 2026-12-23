@@ -5,6 +5,7 @@ import com.agent.io.confirmation.ConfirmationTool;
 import com.agent.io.instructions.GraphRagInstructionClient;
 import com.agent.io.instructions.GraphRagProperties;
 import com.agent.io.instructions.InstructionCategory;
+import com.agent.io.middleware.AgentDiagnosticsMiddleware;
 import com.agent.io.middleware.ConfirmationMiddleware;
 import com.agent.io.middleware.GraphRagInstructionMiddleware;
 import com.agent.io.middleware.MiddlewareLoggingProperties;
@@ -105,6 +106,7 @@ public class HarnessConfiguration {
             // Configure recovery of incomplete persisted turns before the next ordinary message.
             .enablePendingToolRecovery(properties.pendingToolRecoveryEnabled())
             .middleware(toolLogging)
+            .middleware(new AgentDiagnosticsMiddleware())
             .middleware(new ConfirmationMiddleware(confirmations))
             .sysPrompt(properties.systemPrompt() + ConfirmationTool.PROMPT)
             .workspace(properties.workspace())
