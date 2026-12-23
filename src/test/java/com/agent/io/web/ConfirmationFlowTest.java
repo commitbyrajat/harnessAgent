@@ -21,7 +21,12 @@ import com.agent.io.middleware.ConfirmationMiddleware;
 import com.agent.io.middleware.GraphRagInstructionMiddleware;
 import com.agent.io.middleware.MiddlewareLoggingProperties;
 import com.agent.io.middleware.MiddlewarePayloadLogger;
+import com.agent.io.middleware.ResponseStructureMiddleware;
 import com.agent.io.middleware.ToolInstructionReviewer;
+import com.agent.io.response.ResponseContractLoader;
+import com.agent.io.response.ResponseFixtures;
+import com.agent.io.response.ResponseStructureProperties;
+import com.agent.io.response.ResponseViewStore;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
@@ -77,6 +82,9 @@ class ConfirmationFlowTest {
   private final AtomicInteger rounds = new AtomicInteger();
   private final AtomicInteger executions = new AtomicInteger();
   private boolean mixedBatch;
+  private final AtomicReference<String> responseContract =
+      new AtomicReference<>(ResponseFixtures.passThrough());
+  private GraphRagProperties graphProperties;
   private boolean proseQuestion;
   private boolean reasoningFailure;
   private Model model;
@@ -118,7 +126,9 @@ class ConfirmationFlowTest {
                                   "file_path",
                                   category.defaultSource(),
                                   "content",
-                                  "Applicable instructions")))));
+                                  category == InstructionCategory.RESPONSE_STRUCTURE
+                                      ? responseContract.get()
+                                      : "Applicable instructions")))));
           exchange.sendResponseHeaders(200, body.length);
           try (var output = exchange.getResponseBody()) {
             output.write(body);
@@ -129,27 +139,27 @@ class ConfirmationFlowTest {
     for (var category : InstructionCategory.values()) {
       sources.put(category.key(), category.defaultSource());
     }
-    client =
-        new GraphRagInstructionClient(
-            new GraphRagProperties(
-                true,
-                URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
-                Duration.ofSeconds(3),
-                "naive",
-                20,
-                10,
-                2000,
-                2000,
-                12000,
-                true,
-                true,
-                true,
-                20000,
-                sources,
-                "Retrieve {title} from {source}.",
-                Map.of(),
-                "Return JSON allowed.",
-                Map.of()));
+    graphProperties =
+        new GraphRagProperties(
+            true,
+            URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
+            Duration.ofSeconds(3),
+            "naive",
+            20,
+            10,
+            2000,
+            2000,
+            12000,
+            true,
+            true,
+            true,
+            20000,
+            sources,
+            "Retrieve {title} from {source}.",
+            Map.of(),
+            "Return JSON allowed.",
+            Map.of());
+    client = new GraphRagInstructionClient(graphProperties);
     rebuild();
   }
 
@@ -184,6 +194,22 @@ class ConfirmationFlowTest {
           public Flux<ChatResponse> stream(
               List<Msg> messages, List<ToolSchema> tools, GenerateOptions options) {
             modelInputs.add(List.copyOf(messages));
+            if (messages
+                .getFirst()
+                .getTextContent()
+                .equals(ResponseStructureMiddleware.FORMAT_PROMPT)) {
+              var data =
+                  JsonUtils.getJsonCodec()
+                      .fromJson(messages.getLast().getTextContent(), JsonNode.class);
+              return Flux.just(
+                  ChatResponse.builder()
+                      .content(
+                          List.of(
+                              TextBlock.builder()
+                                  .text("## Details\n\n" + data.path("canonicalAnswer").asText())
+                                  .build()))
+                      .build());
+            }
             if (messages.getFirst().getTextContent().equals(ConfirmationService.INTERPRET_PROMPT)) {
               JsonNode data =
                   JsonUtils.getJsonCodec()
@@ -246,7 +272,19 @@ class ConfirmationFlowTest {
             .middleware(new ConfirmationMiddleware(confirmations))
             .middleware(reviewer);
     for (var category : InstructionCategory.values()) {
-      builder.middleware(new GraphRagInstructionMiddleware(category, client, reviewer, payloads));
+      if (category == InstructionCategory.RESPONSE_STRUCTURE) {
+        builder.middleware(
+            new ResponseStructureMiddleware(
+                new ResponseContractLoader(
+                    client, graphProperties, ResponseStructureProperties.defaults()),
+                model,
+                ResponseStructureProperties.defaults(),
+                new ResponseViewStore(store),
+                payloads,
+                Duration.ofSeconds(5)));
+      } else {
+        builder.middleware(new GraphRagInstructionMiddleware(category, client, reviewer, payloads));
+      }
     }
     engine = builder.build();
     harness = mock(HarnessAgent.class);
@@ -272,6 +310,43 @@ class ConfirmationFlowTest {
   }
 
   @Test
+  void formattedConfirmationPreservesCanonicalMemoryAndLaterApproval() {
+    responseContract.set(
+        ResponseFixtures.document("default", "1", "markdown", List.of("Details"), null));
+    var first = chat(TASK);
+    assertEquals("## Details\n\n" + QUESTION, first.reply());
+    var saved = store.get("user-a", "session-a", "agent_state", AgentState.class).orElseThrow();
+    assertEquals(QUESTION, saved.getContext().getLast().getTextContent());
+    var view =
+        new ResponseViewStore(store)
+            .find(context("user-a", "session-a"), saved.getContext().getLast().getId());
+    assertEquals(first.reply(), view.deliveredText());
+    rebuild();
+    assertEquals("## Details\n\nOperation completed", chat("Yes").reply());
+    assertEquals(1, executions.get());
+    assertEquals(
+        QUESTION, interpretationInputs.getLast().path("previousAssistantMessage").asText());
+    assertEquals(
+        first.reply(),
+        interpretationInputs.getLast().path("previousDeliveredAssistantMessage").asText());
+    assertEquals(Status.COMPLETED, confirmations.current(context("user-a", "session-a")).status());
+    assertTrue(chat("Yes").reply().contains("no pending confirmation"));
+    assertEquals(1, executions.get());
+  }
+
+  @Test
+  void formatsCancellationAfterConfirmationShortCircuitWithoutRunningTools() {
+    responseContract.set(
+        ResponseFixtures.document("default", "1", "markdown", List.of("Details"), null));
+    chat(TASK);
+    interpretation.set("{\"decision\":\"REJECT\"}");
+    var reply = chat("No").reply();
+    assertEquals("## Details\n\nCancelled. The pending operation was not executed.", reply);
+    assertEquals(0, executions.get());
+    assertEquals(Status.CANCELLED, confirmations.current(context("user-a", "session-a")).status());
+  }
+
+  @Test
   void approvalIsInterpretedByLlmAndResolvedBeforeEveryHttpQuery() {
     assertEquals(QUESTION, chat(TASK).reply());
     assertEquals(0, executions.get());
@@ -281,13 +356,16 @@ class ConfirmationFlowTest {
     assertEquals("Operation completed", chat("Yes, go ahead").reply());
     assertEquals(1, executions.get());
     var resumed = requests.subList(before, requests.size());
-    assertEquals(6, resumed.size());
+    assertEquals(7, resumed.size());
     for (var request : resumed) {
       assertEquals(10, request.size());
       assertEquals(2000, request.path("max_entity_tokens").asInt());
       assertEquals(2000, request.path("max_relation_tokens").asInt());
       assertTrue(request.path("enable_rerank").asBoolean());
       String query = request.path("query").asText();
+      if (query.contains("response-structure.md")) {
+        continue;
+      }
       assertTrue(query.contains(TASK));
       assertTrue(query.contains(QUESTION));
       assertTrue(query.endsWith("User response:\nYes, go ahead"));
@@ -343,8 +421,8 @@ class ConfirmationFlowTest {
     assertEquals(TASK, interpreted.path("previousUserMessage").asText());
     assertEquals(QUESTION, interpreted.path("previousAssistantMessage").asText());
     assertEquals(1, executions.get());
-    assertEquals(6, requests.size() - before);
-    assertTrue(requests.get(before).path("query").asText().contains(QUESTION));
+    assertEquals(7, requests.size() - before);
+    assertTrue(requests.get(before + 1).path("query").asText().contains(QUESTION));
   }
 
   @Test
@@ -358,7 +436,7 @@ class ConfirmationFlowTest {
     }
     interpretation.set("{\"decision\":\"REJECT\"}");
     assertTrue(chat("Don't do it").reply().startsWith("Cancelled"));
-    assertEquals(before, requests.size());
+    assertEquals(before + 4, requests.size());
     assertEquals(0, executions.get());
     assertEquals(1, rounds.get());
     assertEquals(Status.CANCELLED, confirmations.current(context("user-a", "session-a")).status());
@@ -418,7 +496,7 @@ class ConfirmationFlowTest {
     interpretation.set("{\"decision\":\"APPROVE\",\"unexpected\":true}");
     var error = assertThrows(ResponseStatusException.class, () -> chat("Yes"));
     assertEquals(HttpStatus.BAD_GATEWAY, error.getStatusCode());
-    assertEquals(before, requests.size());
+    assertEquals(before + 1, requests.size());
     assertEquals(0, executions.get());
     assertEquals(Status.PENDING, confirmations.current(context("user-a", "session-a")).status());
   }
@@ -431,7 +509,7 @@ class ConfirmationFlowTest {
     int before = requests.size();
     chat("Use the archived list instead");
     assertTrue(
-        requests.get(before).path("query").asText().endsWith("Use the archived list instead"));
+        requests.get(before + 1).path("query").asText().endsWith("Use the archived list instead"));
   }
 
   @Test

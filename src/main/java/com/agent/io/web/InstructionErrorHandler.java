@@ -2,6 +2,7 @@ package com.agent.io.web;
 
 import com.agent.io.instructions.InstructionRetrievalException;
 import com.agent.io.instructions.InstructionReviewException;
+import com.agent.io.response.ResponseStructureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -10,6 +11,19 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /** Maps instruction-stage failures to safe, domain-neutral RFC Problem Details responses. */
 @RestControllerAdvice
 class InstructionErrorHandler {
+  @ExceptionHandler(ResponseStructureException.class)
+  ProblemDetail responseStructureFailed(ResponseStructureException error) {
+    var problem =
+        ProblemDetail.forStatusAndDetail(
+            error.postExecution() ? HttpStatus.BAD_GATEWAY : HttpStatus.SERVICE_UNAVAILABLE,
+            error.postExecution()
+                ? "The response could not be delivered in the required structure. Actions may already have completed; do not repeat them automatically."
+                : "The required response contract is unavailable or invalid. No action was started.");
+    problem.setProperty("code", error.code());
+    problem.setProperty("actionsMayHaveExecuted", error.postExecution());
+    return problem;
+  }
+
   /** Reports an explicit policy rejection as 422 and a failed/invalid model review as 502. */
   @ExceptionHandler(InstructionReviewException.class)
   ProblemDetail instructionReviewFailed(InstructionReviewException error) {

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.agent.io.response.ResponseFixtures;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
@@ -41,6 +42,8 @@ class GraphRagStartupCheckTest {
   private final List<JsonNode> requests = new CopyOnWriteArrayList<>();
   private final AtomicInteger businessStatus = new AtomicInteger(200);
   private final AtomicReference<String> businessBody = new AtomicReference<>();
+  private final AtomicReference<String> responseContract =
+      new AtomicReference<>(ResponseFixtures.passThrough());
   private final Logger logger = (Logger) LoggerFactory.getLogger(GraphRagStartupCheck.class);
   private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
   private HttpServer server;
@@ -82,7 +85,9 @@ class GraphRagStartupCheckTest {
                                     "file_path",
                                     "indexed/configured-" + category.defaultSource(),
                                     "content",
-                                    PRIVATE_TEXT)))));
+                                    category == InstructionCategory.RESPONSE_STRUCTURE
+                                        ? responseContract.get()
+                                        : PRIVATE_TEXT)))));
           }
           byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
           exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -109,7 +114,7 @@ class GraphRagStartupCheckTest {
     try (var client = new GraphRagInstructionClient(properties)) {
       new GraphRagStartupCheck(properties, client).run(new DefaultApplicationArguments());
     }
-    assertEquals(6, requests.size());
+    assertEquals(7, requests.size());
     for (InstructionCategory category : InstructionCategory.values()) {
       JsonNode request =
           requests.stream()
@@ -136,7 +141,7 @@ class GraphRagStartupCheckTest {
                   line.contains("startup response received: category=" + category.key())
                       && line.contains("httpStatus=200 chunks=1")));
     }
-    assertTrue(messages().stream().anyMatch(line -> line.contains("status=OK received=6/6")));
+    assertTrue(messages().stream().anyMatch(line -> line.contains("status=OK received=7/7")));
     assertFalse(String.join("\n", messages()).contains(PRIVATE_TEXT));
   }
 
@@ -145,18 +150,32 @@ class GraphRagStartupCheckTest {
   void reportsPartialFailureWithoutStoppingStartup() {
     businessStatus.set(503);
     runCheck();
-    assertEquals(6, requests.size());
+    assertEquals(7, requests.size());
     assertTrue(
         messages().stream()
             .anyMatch(line -> line.contains("retrieval failed: category=business-rules")));
     assertTrue(
         messages().stream()
             .anyMatch(line ->
-                line.contains("status=DEGRADED received=5/6")
+                line.contains("status=DEGRADED received=6/7")
                     && line.contains("startupContinues=true")));
     assertFalse(
         messages().stream()
             .anyMatch(line -> line.contains("response received: category=business-rules")));
+  }
+
+  @Test
+  void startupRejectsAnIncompleteResponseContractWithReadableDiagnostics() {
+    responseContract.set("Unusable partial contract text");
+    runCheck();
+    assertTrue(
+        messages().stream()
+            .anyMatch(line ->
+                line.contains("category=response-structure")
+                    && line.contains("RESPONSE_CONTRACT_INCOMPLETE")
+                    && line.contains("complete start/end block")));
+    assertTrue(messages().stream().anyMatch(line -> line.contains("status=DEGRADED received=6/7")));
+    assertFalse(String.join("\n", messages()).contains(responseContract.get()));
   }
 
   /** HTTP 200 is insufficient when response content fails the normal middleware validation. */
@@ -170,7 +189,7 @@ class GraphRagStartupCheckTest {
   void rejectsMalformedEmptyOrUnrelatedResponses(String response) {
     businessBody.set(response);
     runCheck();
-    assertTrue(messages().stream().anyMatch(line -> line.contains("status=DEGRADED received=5/6")));
+    assertTrue(messages().stream().anyMatch(line -> line.contains("status=DEGRADED received=6/7")));
     assertFalse(String.join("\n", messages()).contains(response));
   }
 
@@ -193,7 +212,7 @@ class GraphRagStartupCheckTest {
     var check = new GraphRagStartupCheck(properties(true, Duration.ofMillis(50)), client);
     assertDoesNotThrow(() -> check.run(new DefaultApplicationArguments()));
     assertTrue(messages().stream().anyMatch(line -> line.contains("errorType=TimeoutException")));
-    assertTrue(messages().stream().anyMatch(line -> line.contains("status=DEGRADED received=0/6")));
+    assertTrue(messages().stream().anyMatch(line -> line.contains("status=DEGRADED received=0/7")));
   }
 
   /** Uses the real client for failure scenarios so success means actual response validation. */

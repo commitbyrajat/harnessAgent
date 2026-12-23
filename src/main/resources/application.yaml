@@ -41,6 +41,13 @@ agentscope:
 
 # Runtime infrastructure settings stay generic; business/domain guidance is indexed in GraphRAG.
 harness:
+  response-structure:
+    profile: ${RESPONSE_STRUCTURE_PROFILE:default}
+    version: ${RESPONSE_STRUCTURE_VERSION:}
+    sha256: ${RESPONSE_STRUCTURE_SHA256:}
+    formatting-timeout: ${RESPONSE_STRUCTURE_FORMATTING_TIMEOUT:PT15S}
+    max-output-characters: ${RESPONSE_STRUCTURE_MAX_OUTPUT_CHARACTERS:20000}
+    strict-json-schema: ${RESPONSE_STRUCTURE_STRICT_JSON_SCHEMA:false}
   middleware:
     # Opt-in full payloads include instruction text, conversation/tool data, and review output.
     log-payloads: ${HARNESS_MIDDLEWARE_LOG_PAYLOADS:false}
@@ -90,6 +97,7 @@ graphrag:
     business-rules: ${GRAPHRAG_BUSINESS_RULES_QUERY:}
     security-policies: ${GRAPHRAG_SECURITY_POLICIES_QUERY:}
     skills: ${GRAPHRAG_SKILLS_QUERY:}
+    response-structure: ${GRAPHRAG_RESPONSE_STRUCTURE_QUERY:}
   # Per-role settings inherit the shared properties, including command-line overrides.
   retrieval:
     system-prompt:
@@ -152,6 +160,16 @@ graphrag:
       enable-rerank: ${GRAPHRAG_SKILLS_ENABLE_RERANK:${graphrag.enable-rerank}}
       include-references: ${GRAPHRAG_SKILLS_INCLUDE_REFERENCES:${graphrag.include-references}}
       include-chunk-content: ${GRAPHRAG_SKILLS_INCLUDE_CHUNK_CONTENT:${graphrag.include-chunk-content}}
+    response-structure:
+      mode: ${GRAPHRAG_RESPONSE_STRUCTURE_MODE:${graphrag.mode}}
+      top-k: ${GRAPHRAG_RESPONSE_STRUCTURE_TOP_K:${graphrag.top-k}}
+      chunk-top-k: ${GRAPHRAG_RESPONSE_STRUCTURE_CHUNK_TOP_K:${graphrag.chunk-top-k}}
+      max-entity-tokens: ${GRAPHRAG_RESPONSE_STRUCTURE_MAX_ENTITY_TOKENS:${graphrag.max-entity-tokens}}
+      max-relation-tokens: ${GRAPHRAG_RESPONSE_STRUCTURE_MAX_RELATION_TOKENS:${graphrag.max-relation-tokens}}
+      max-total-tokens: ${GRAPHRAG_RESPONSE_STRUCTURE_MAX_TOTAL_TOKENS:${graphrag.max-total-tokens}}
+      enable-rerank: ${GRAPHRAG_RESPONSE_STRUCTURE_ENABLE_RERANK:${graphrag.enable-rerank}}
+      include-references: ${GRAPHRAG_RESPONSE_STRUCTURE_INCLUDE_REFERENCES:${graphrag.include-references}}
+      include-chunk-content: ${GRAPHRAG_RESPONSE_STRUCTURE_INCLUDE_CHUNK_CONTENT:${graphrag.include-chunk-content}}
   # Indexed source labels, not files to mount/read. Use distinct basenames when indexing multiple domains.
   sources:
     system-prompt: ${GRAPHRAG_SYSTEM_PROMPT_SOURCE:system-prompt.md}
@@ -160,6 +178,7 @@ graphrag:
     business-rules: ${GRAPHRAG_BUSINESS_RULES_SOURCE:business-rules.md}
     security-policies: ${GRAPHRAG_SECURITY_POLICIES_SOURCE:security-policies.md}
     skills: ${GRAPHRAG_SKILLS_SOURCE:skills.md}
+    response-structure: ${GRAPHRAG_RESPONSE_STRUCTURE_SOURCE:response-structure.md}
 
 # Publish the generic chat contract; connected tools determine domain-specific capabilities.
 springdoc:

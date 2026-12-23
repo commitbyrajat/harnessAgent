@@ -1,10 +1,13 @@
 package com.agent.io.instructions;
 
 import com.agent.io.diagnostics.DiagnosticFailure;
+import com.agent.io.response.ResponseContractLoader;
+import com.agent.io.response.ResponseStructureProperties;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
@@ -24,11 +27,24 @@ public final class GraphRagStartupCheck implements ApplicationRunner {
 
   private final GraphRagProperties properties;
   private final GraphRagInstructionClient client;
+  private final ResponseContractLoader responseContracts;
 
   /** Uses the same configured HTTP client and source mappings as the instruction middleware. */
   public GraphRagStartupCheck(GraphRagProperties properties, GraphRagInstructionClient client) {
+    this(
+        properties,
+        client,
+        new ResponseContractLoader(client, properties, ResponseStructureProperties.defaults()));
+  }
+
+  @Autowired
+  public GraphRagStartupCheck(
+      GraphRagProperties properties,
+      GraphRagInstructionClient client,
+      ResponseContractLoader responseContracts) {
     this.properties = properties;
     this.client = client;
+    this.responseContracts = responseContracts;
   }
 
   /**
@@ -75,8 +91,17 @@ public final class GraphRagStartupCheck implements ApplicationRunner {
       long started = System.nanoTime();
       // Synthetic startup context follows the normal query expansion; there is no ChatRequest yet.
       return client
-          .retrieve(category, PROBE_MESSAGE)
+          .retrieve(
+              category,
+              category == InstructionCategory.RESPONSE_STRUCTURE
+                  ? responseContracts.lookupContext()
+                  : PROBE_MESSAGE)
           .timeout(properties.timeout())
+          .doOnNext(instructions -> {
+            if (category == InstructionCategory.RESPONSE_STRUCTURE) {
+              responseContracts.parse(instructions.source(), instructions.content());
+            }
+          })
           .doOnNext(instructions ->
               log.info(
                   "GraphRAG startup response received: category={} source={} httpStatus=200 chunks={} chars={} elapsedMs={}",

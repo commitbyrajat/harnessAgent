@@ -10,8 +10,12 @@ import com.agent.io.middleware.ConfirmationMiddleware;
 import com.agent.io.middleware.GraphRagInstructionMiddleware;
 import com.agent.io.middleware.MiddlewareLoggingProperties;
 import com.agent.io.middleware.MiddlewarePayloadLogger;
+import com.agent.io.middleware.ResponseStructureMiddleware;
 import com.agent.io.middleware.ToolInstructionReviewer;
 import com.agent.io.middleware.ToolLoggingMiddleware;
+import com.agent.io.response.ResponseContractLoader;
+import com.agent.io.response.ResponseStructureProperties;
+import com.agent.io.response.ResponseViewStore;
 import io.agentscope.core.model.Model;
 import io.agentscope.core.permission.PermissionContextState;
 import io.agentscope.extensions.jdbc.JdbcDistributedStore;
@@ -49,6 +53,14 @@ public class HarnessConfiguration {
     return new GraphRagInstructionClient(properties);
   }
 
+  @Bean
+  ResponseContractLoader responseContractLoader(
+      GraphRagInstructionClient client,
+      GraphRagProperties graphRag,
+      ResponseStructureProperties response) {
+    return new ResponseContractLoader(client, graphRag, response);
+  }
+
   /** Reuses the configured model for tool-free reviews; this bean stores no conversation state. */
   @Bean
   ToolInstructionReviewer toolInstructionReviewer(
@@ -83,7 +95,9 @@ public class HarnessConfiguration {
       ToolLoggingMiddleware toolLogging,
       ToolInstructionReviewer reviewer,
       MiddlewarePayloadLogger payloads,
-      ConfirmationService confirmations) {
+      ConfirmationService confirmations,
+      ResponseContractLoader responseContracts,
+      ResponseStructureProperties responseStructure) {
     McpServerConfig mcp = new McpServerConfig();
     mcp.setTransport(properties.mcpTransport());
     mcp.setUrl(properties.mcpUrl().toString());
@@ -129,8 +143,19 @@ public class HarnessConfiguration {
       for (InstructionCategory category : InstructionCategory.values()) {
         graphRag.source(
             category); // Fail at startup when any category has no indexed-source mapping.
-        builder.middleware(
-            new GraphRagInstructionMiddleware(category, instructionClient, reviewer, payloads));
+        if (category == InstructionCategory.RESPONSE_STRUCTURE) {
+          builder.middleware(
+              new ResponseStructureMiddleware(
+                  responseContracts,
+                  model,
+                  responseStructure,
+                  new ResponseViewStore(store.agentStateStore()),
+                  payloads,
+                  properties.callTimeout()));
+        } else {
+          builder.middleware(
+              new GraphRagInstructionMiddleware(category, instructionClient, reviewer, payloads));
+        }
       }
     }
     // Disables automatic fact extraction only; explicit memory tools remain registered.

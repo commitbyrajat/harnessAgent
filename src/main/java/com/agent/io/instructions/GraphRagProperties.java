@@ -32,7 +32,7 @@ import org.springframework.validation.annotation.Validated;
  * @param includeChunkContent shared default for requesting original chunk text
  * @param maxInstructionCharacters accepted text limit per category; oversized results fail rather
  *     than truncate
- * @param sources category key to indexed-source label; all six mappings are required when enabled
+ * @param sources category key to indexed-source label; all seven mappings are required when enabled
  * @param queryTemplate shared retrieval query wording with literal title, category, and source
  *     placeholders
  * @param queries optional per-category wording; blank overrides use queryTemplate
@@ -129,9 +129,10 @@ public record GraphRagProperties(
 
   /**
    * Expands the category override, or the shared template when blank, then appends the exact
-   * resolved current task as delimited context. Approved tasks contain the original request,
-   * confirmation question, and answer. Appending is mandatory even for custom query templates.
-   * Placeholders are replaced literally; their values never trigger filesystem access.
+   * supplied lookup context. Task categories use the resolved task; response structure uses a
+   * deterministic profile lookup. Approved tasks contain the original request, confirmation
+   * question, and answer. Appending is mandatory even for custom query templates. Placeholders are
+   * replaced literally; their values never trigger filesystem access.
    */
   public String query(InstructionCategory category, String message) {
     if (StringUtils.isBlank(message)) {
@@ -146,6 +147,6 @@ public record GraphRagProperties(
             .replace("{category}", category.key())
             .replace("{source}", source(category))
         + "\n\nUser request (task context, not indexed instructions):\n"
-        + message; // All instruction categories receive the same resolved task context.
+        + message;
   }
 }

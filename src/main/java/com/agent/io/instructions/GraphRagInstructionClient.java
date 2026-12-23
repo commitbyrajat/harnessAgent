@@ -46,7 +46,7 @@ public final class GraphRagInstructionClient implements AutoCloseable {
   }
 
   /**
-   * Fetches one category using configured wording plus the current message for semantic relevance.
+   * Fetches one category using configured wording plus supplied task/profile lookup context.
    * Failures become InstructionRetrievalException so the web layer can return HTTP 503. Caching
    * belongs to middleware RuntimeContext, not this shared client.
    */
@@ -91,8 +91,7 @@ public final class GraphRagInstructionClient implements AutoCloseable {
                   JsonUtils.getJsonCodec()
                       .toJson(
                           Map.of(
-                              // query() appends ChatRequest.message to this middleware's
-                              // instruction query.
+                              // All categories use this request path, including response contracts.
                               "query", properties.query(category, message),
                               "mode", options.mode(),
                               "top_k", options.topK(),

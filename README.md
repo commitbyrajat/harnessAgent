@@ -72,7 +72,7 @@ are unaffected. Other OpenAI settings remain managed by the AgentScope starter.
 ## Switch domains
 
 The REST endpoint and agent implementation share one contract across domains.
-Capabilities come from the MCP server; domain behavior comes from the six indexed
+Capabilities come from the MCP server; domain behavior comes from the seven indexed
 instruction documents. The bundled mock, `data/instructions` documents, and MCP
 integration fixtures demonstrate employee management and can be replaced for a
 different deployment.
@@ -82,8 +82,8 @@ different deployment.
    must be reachable from its container; the Java app's MCP URL must be reachable
    from wherever the app runs.
 2. Index the target domain's system prompt, domain instructions, tool instructions,
-   business rules, security policies, and skills in GraphRAG. Select them with the
-   six `GRAPHRAG_*_SOURCE` variables below. The filter compares source basenames,
+   business rules, security policies, skills, and response structure in GraphRAG. Select them with the
+   seven `GRAPHRAG_*_SOURCE` variables below. The filter compares source basenames,
    so use distinct names per domain when sharing an index, such as
    `catalog-system-prompt.md` and `catalog-business-rules.md`.
 3. Adjust `HARNESS_SYSTEM_PROMPT` if a custom bootstrap prompt contains domain
@@ -141,21 +141,21 @@ for the style enforced by the formatter.
 GraphRAG must be running at `http://127.0.0.1:8081` by default. Its API is
 documented at `http://127.0.0.1:8081/swagger-ui/index.html`.
 
-At startup, a Spring `ApplicationRunner` checks all six configured instruction
+At startup, a Spring `ApplicationRunner` checks all seven configured instruction
 sources through the same `GraphRagInstructionClient` used by the middleware. It
 sends sequential `POST /api/knowledge/retrieve` requests with the configured
 category queries and retrieval settings, appending synthetic startup task context
 because no chat request exists yet. Each request is bounded by `GRAPHRAG_TIMEOUT`;
-all six checks can therefore take up to six times that timeout. Sequential probes
+all seven checks can therefore take up to seven times that timeout. Sequential probes
 avoid contention on GraphRAG servers that serialize retrieval work.
 Success requires HTTP 200, a successful response envelope, and nonempty chunks
 matching the configured source within the accepted size limit. A reachable HTTP
 endpoint alone is not reported as a successful instruction response.
 
 ```text
-GraphRAG startup check started: sources=6
+GraphRAG startup check started: sources=7
 GraphRAG startup response received: category=system-prompt source=system-prompt.md httpStatus=200 chunks=1 chars=1800 elapsedMs=125
-GraphRAG startup check complete: status=OK received=6/6 elapsedMs=900
+GraphRAG startup check complete: status=OK received=7/7 elapsedMs=900
 ```
 
 Each successful category emits one brief response log; failures emit a warning
@@ -170,7 +170,7 @@ retrieval confirms the harness application's instruction client received usable
 GraphRAG chunks; it does not exercise a complete agent conversation or guarantee
 that future task-specific retrievals will succeed.
 
-Six `GraphRagInstructionMiddleware` instances retrieve indexed source chunks through
+Six `GraphRagInstructionMiddleware` instances and one `ResponseStructureMiddleware` retrieve indexed source chunks through
 `POST /api/knowledge/retrieve` at these lifecycle hooks:
 
 | Category | Hooks | Default indexed source |
@@ -181,6 +181,7 @@ Six `GraphRagInstructionMiddleware` instances retrieve indexed source chunks thr
 | Business rules | `onReasoning()`, `onActing()` | `business-rules.md` |
 | Security policies | `onActing()` | `security-policies.md` |
 | Skills | `onReasoning()` | `skills.md` |
+| Response structure | `onAgent()`, `onReasoning()` | `response-structure.md` |
 
 The system document is appended to the configured system prompt. Reasoning hooks
 add their guidance before each model step, using copies of the input messages
@@ -333,6 +334,7 @@ changes only its specified fields; unset fields inherit the shared values.
 | Business rules | `GRAPHRAG_BUSINESS_RULES_` |
 | Security policies | `GRAPHRAG_SECURITY_POLICIES_` |
 | Skills | `GRAPHRAG_SKILLS_` |
+| Response structure | `GRAPHRAG_RESPONSE_STRUCTURE_` |
 
 Append a suffix from this table to any prefix:
 
@@ -407,7 +409,7 @@ receive user messages in their method arguments.
 Every GraphRAG query consists of the expanded category query/template followed
 by a fixed delimiter and the resolved task context. Ordinary turns use the exact
 `ChatRequest.message`; approved turns combine the persisted original request,
-confirmation question, and user answer. Appending is mandatory for all six
+confirmation question, and user answer. Appending is mandatory for the six task/policy
 categories, including custom query wording. For example:
 
 ```text
@@ -466,7 +468,7 @@ for authoring/indexing; the application reads their indexed content through HTTP
 ### Modify one middleware's instructions
 
 Choose the category below, then change only its indexed document or configuration.
-All six categories use the same `GraphRagInstructionMiddleware` implementation;
+The six task/policy categories use `GraphRagInstructionMiddleware`; response structure uses its dedicated middleware;
 there is no separate Java class to edit for each document. The bundled authoring
 files describe the employee-management example. For another domain, author and
 index the corresponding documents and configure distinct source basenames.
@@ -479,6 +481,7 @@ index the corresponding documents and configure distinct source basenames.
 | Business rules | [business-rules.md](data/instructions/business-rules.md) | Validations, invariants, state transitions, and workflow constraints | `GRAPHRAG_BUSINESS_RULES_` |
 | Security policies | [security-policies.md](data/instructions/security-policies.md) | Data handling restrictions and conditions that should prevent a tool call | `GRAPHRAG_SECURITY_POLICIES_` |
 | Skills | [skills.md](data/instructions/skills.md) | Reusable procedures and task completion steps | `GRAPHRAG_SKILLS_` |
+| Response structure | [response-structure.md](data/instructions/response-structure.md) | Versioned presentation contract, required sections or JSON Schema, and outcome variants | `GRAPHRAG_RESPONSE_STRUCTURE_` |
 
 **To change the guidance followed by one middleware:**
 
@@ -551,7 +554,7 @@ tool registry are not appended.
 Unset category retrieval fields inherit the shared `GRAPHRAG_*` values.
 Changing a shared value can affect multiple categories; use a category-specific
 variable to tune one middleware. There is no per-category enable flag.
-`GRAPHRAG_ENABLED=false` disables all six instruction middleware and the acting
+`GRAPHRAG_ENABLED=false` disables all seven instruction middleware and the acting
 reviewer. Empty sources or missing chunks are errors, not a way to disable one.
 
 **Verify the change:**
@@ -993,3 +996,79 @@ Inspect service logs:
 ```sh
 docker compose logs -f postgres mock-server mock-api openapi-mcp
 ```
+
+
+## Team response contracts
+
+Index [response-structure.md](data/instructions/response-structure.md) as the seventh
+instruction source before deploying this change. The sample supplies employee-management
+Markdown sections for completed, partial, confirmation, clarification, cancelled and
+no-action outcomes. Change its `profile`, `version`, `guidance`, and outcome `sections`
+to define another team's presentation. Use unique source basenames when sharing an index.
+Editing a local file does not publish it: reindex the complete document in GraphRAG.
+
+`ResponseStructureMiddleware.onAgent()` (priority `-525`) retrieves and verifies the
+contract before confirmation or actions, then validates the final `AgentResultEvent`.
+`onReasoning()` supplies presentation guidance using a copied reasoning input. The
+wrapper also handles confirmation/cancellation replies that bypass reasoning.
+The other six categories continue to use the resolved user task. Response structure
+uses a deterministic profile/source/version lookup instead of a bare confirmation reply.
+All ten retrieval request fields use the shared GraphRAG client and the
+`GRAPHRAG_RESPONSE_STRUCTURE_*` override/inheritance pattern.
+
+The contract must contain exactly one `response-structure:start`/`response-structure:end`
+block, valid JSON, a complete single-part manifest with matching profile/version, and
+all six outcome variants. Keep this compact block intact during indexing. A partial
+retrieval, mixed contract, invalid schema, or wrong deployment profile fails the turn
+before tools. Semantic search does not guarantee complete or newest-document retrieval;
+markers detect incomplete blocks, while an optional configured version/digest pins a
+specific publication. There is no speculative exact-document GraphRAG endpoint or
+full-document pagination fallback. Budgets must allow the complete contract to fit.
+
+| Setting | Default |
+| --- | --- |
+| `GRAPHRAG_RESPONSE_STRUCTURE_SOURCE` | `response-structure.md` |
+| `GRAPHRAG_RESPONSE_STRUCTURE_QUERY` | Empty; shared template |
+| `RESPONSE_STRUCTURE_PROFILE` | `default` |
+| `RESPONSE_STRUCTURE_VERSION` | Empty; accept the retrieved version |
+| `RESPONSE_STRUCTURE_SHA256` | Empty; optional digest of stripped JSON between markers |
+| `RESPONSE_STRUCTURE_FORMATTING_TIMEOUT` | `PT15S`, also limited by the remaining turn deadline |
+| `RESPONSE_STRUCTURE_MAX_OUTPUT_CHARACTERS` | `20000` |
+| `RESPONSE_STRUCTURE_STRICT_JSON_SCHEMA` | `false`; enable for a supporting model/gateway |
+
+Each of `MODE`, `TOP_K`, `CHUNK_TOP_K`, `MAX_ENTITY_TOKENS`, `MAX_RELATION_TOKENS`,
+`MAX_TOTAL_TOKENS`, `ENABLE_RERANK`, `INCLUDE_REFERENCES`, and `INCLUDE_CHUNK_CONTENT`
+under `GRAPHRAG_RESPONSE_STRUCTURE_` inherits the shared setting when unset.
+
+JSON contracts must supply an object schema under `schema`, using draft 2020-12.
+Local validation uses `com.networknt:json-schema-validator:3.0.9` (Jackson 3), with
+JSON strings at the boundary to AgentScope's Jackson 2 message types. No remote/file
+schema references are resolved. JSON mode alone does not enforce a schema; local
+validation runs regardless of strict provider output support. A string field must be
+able to retain the complete canonical answer, including an exact confirmation question.
+Markdown sections use exact `## Heading` lines; text sections use exact heading lines,
+in the configured order. Text profiles may use empty section lists for unchanged text.
+
+Already conforming answers pass without another model call. Otherwise one bounded,
+tool-free formatter call repairs presentation and the result is validated again.
+The canonical answer must remain unchanged inside the delivered text or a JSON string
+value. A contract/formatter that drops it fails with a described diagnostic. Presentation
+requirements do not authorize operations or override security/business policy. Shape
+validation cannot prove factual correctness of additional prose; the formatter is
+instructed to add only neutral layout and labels around canonical facts.
+
+The original conversation/tool messages remain under SDK control. An immutable delivered
+view is stored under the same user/session and canonical message ID, separately from
+`agent_state`. Confirmation interpretation receives both canonical and delivered assistant
+messages; pending actions continue to resolve from the original question. `ChatController`
+and the outer `{sessionId, reply}` API are unchanged. JSON output is serialized inside
+`reply`, which remains a string. A single deployment selects one trusted profile; shared
+multi-team routing requires authenticated server-side profile resolution in a later phase.
+
+Normal diagnostics include stage `response_structure`, readable failure descriptions,
+safe schema paths/types, profile/source/version, formatter-call counts and whether tool
+results were observed. Raw contract/model payloads use the existing opt-in logger.
+Preflight contract failures return HTTP 503; formatting/persistence failures after a
+canonical result return HTTP 502 with `actionsMayHaveExecuted=true`. Do not automatically
+retry an action to repair presentation. Startup validates the new contract and retains
+the existing diagnostic `DEGRADED`/`startupContinues=true` behavior; actual turns enforce it.

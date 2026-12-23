@@ -10,7 +10,8 @@ public enum InstructionCategory {
   TOOL_INSTRUCTIONS("tool-instructions", "Tool instructions"),
   BUSINESS_RULES("business-rules", "Business rules"),
   SECURITY_POLICIES("security-policies", "Security policies"),
-  SKILLS("skills", "Skills");
+  SKILLS("skills", "Skills"),
+  RESPONSE_STRUCTURE("response-structure", "Response structure");
 
   private final String key;
   private final String title;

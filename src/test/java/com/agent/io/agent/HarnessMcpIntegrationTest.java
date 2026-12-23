@@ -10,6 +10,7 @@ import com.agent.io.App;
 import com.agent.io.instructions.InstructionCategory;
 import com.agent.io.middleware.MiddlewareLoggingProperties;
 import com.agent.io.middleware.MiddlewarePayloadLogger;
+import com.agent.io.response.ResponseFixtures;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
@@ -96,7 +97,9 @@ class HarnessMcpIntegrationTest {
                                   "file_path",
                                   category.defaultSource(),
                                   "content",
-                                  "Indexed instruction marker: " + category.key())))));
+                                  category == InstructionCategory.RESPONSE_STRUCTURE
+                                      ? ResponseFixtures.passThrough()
+                                      : "Indexed instruction marker: " + category.key())))));
           exchange.getResponseHeaders().set("Content-Type", "application/json");
           exchange.sendResponseHeaders(
               graphRagUnavailable.get() || category.key().equals(failedCategory.get()) ? 503 : 200,
@@ -300,7 +303,7 @@ class HarnessMcpIntegrationTest {
             "Mock employee page retrieved.", JSON.readTree(response.body()).path("reply").asText());
         assertEquals(2, modelRequests.size(), "A tool call must be followed by a model response");
         assertEquals(
-            6,
+            7,
             instructionRequests.size(),
             "Retrieve each category once per turn, reusing snapshots across hooks");
         assertEquals(
@@ -309,6 +312,7 @@ class HarnessMcpIntegrationTest {
             "Combine all three acting categories in one review before dispatch");
         List<String> retrievalOrder =
             List.of(
+                "response-structure.md",
                 "system-prompt.md",
                 "domain-instructions.md",
                 "tool-instructions.md",
@@ -334,6 +338,9 @@ class HarnessMcpIntegrationTest {
                 "Fetch configured tool guidance from tool-instructions.md for tool-instructions."
                     + "\n\nUser request (task context, not indexed instructions):\nList employees, page 0 with size 20.",
                 retrieval.path("query").asText());
+          } else if (category == InstructionCategory.RESPONSE_STRUCTURE) {
+            assertTrue(
+                retrieval.path("query").asText().contains("complete response-structure contract"));
           } else {
             assertEquals(
                 "Retrieve relevant guidance for "
@@ -355,11 +362,18 @@ class HarnessMcpIntegrationTest {
           assertEquals(!domain, retrieval.path("include_references").asBoolean());
           assertEquals(!domain, retrieval.path("include_chunk_content").asBoolean());
           assertTrue(
-              retrieval.path("query").asText().endsWith("List employees, page 0 with size 20."),
-              "Every category retrieval must append the exact ChatRequest.message");
+              category == InstructionCategory.RESPONSE_STRUCTURE
+                  || retrieval
+                      .path("query")
+                      .asText()
+                      .endsWith("List employees, page 0 with size 20."),
+              "Task categories append the resolved message; response structure uses a stable profile lookup");
           for (JsonNode modelRequest : modelRequests) {
             String messages = modelRequest.path("messages").toString();
-            String marker = "Indexed instruction marker: " + category.key();
+            String marker =
+                category == InstructionCategory.RESPONSE_STRUCTURE
+                    ? "Response structure (presentation only;"
+                    : "Indexed instruction marker: " + category.key();
             assertEquals(
                 category != InstructionCategory.SECURITY_POLICIES,
                 messages.contains(marker),
@@ -367,7 +381,7 @@ class HarnessMcpIntegrationTest {
             if (category != InstructionCategory.SECURITY_POLICIES) {
               assertEquals(
                   1,
-                  messages.split(marker, -1).length - 1,
+                  messages.split(java.util.regex.Pattern.quote(marker), -1).length - 1,
                   "Instruction messages must not accumulate");
             }
           }
@@ -433,9 +447,13 @@ class HarnessMcpIntegrationTest {
                 {"sessionId":"integration-demo","message":"What did the employee list contain?"}
                 """);
         assertEquals(200, followUp.statusCode(), followUp.body());
-        for (JsonNode retrieval : instructionRequests.subList(6, instructionRequests.size())) {
+        for (JsonNode retrieval : instructionRequests.subList(7, instructionRequests.size())) {
           assertTrue(
-              retrieval.path("query").asText().endsWith("What did the employee list contain?"),
+              retrieval.path("query").asText().contains("response-structure.md")
+                  || retrieval
+                      .path("query")
+                      .asText()
+                      .endsWith("What did the employee list contain?"),
               "A fresh turn must use its own message instead of the previous turn's retrieval context");
         }
         assertTrue(
@@ -619,7 +637,10 @@ class HarnessMcpIntegrationTest {
             if (direction.equals("graphragRequest")) {
               var body = JSON.readTree(envelope.path("body").asText());
               assertTrue(
-                  body.path("query").asText().endsWith("List employees, page 0 with size 20."));
+                  category == InstructionCategory.RESPONSE_STRUCTURE
+                      || body.path("query")
+                          .asText()
+                          .endsWith("List employees, page 0 with size 20."));
               assertTrue(
                   body.has("mode")
                       && body.has("top_k")
@@ -676,7 +697,10 @@ class HarnessMcpIntegrationTest {
                   .anyMatch(line ->
                       line.contains("category=" + category.key())
                           && line.contains("direction=instructions")
-                          && line.contains("Indexed instruction marker: " + category.key())));
+                          && line.contains(
+                              category == InstructionCategory.RESPONSE_STRUCTURE
+                                  ? "response-structure:start"
+                                  : "Indexed instruction marker: " + category.key())));
         }
         assertTrue(
             details.stream()

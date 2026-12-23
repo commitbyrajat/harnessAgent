@@ -163,7 +163,8 @@ class GraphRagInstructionMiddlewareTest {
         boolean system = category == InstructionCategory.SYSTEM_PROMPT;
         boolean reasoning =
             category != InstructionCategory.SYSTEM_PROMPT
-                && category != InstructionCategory.SECURITY_POLICIES;
+                && category != InstructionCategory.SECURITY_POLICIES
+                && category != InstructionCategory.RESPONSE_STRUCTURE;
 
         String prompt =
             middleware.onSystemPrompt(null, context, "Configured system prompt").block();

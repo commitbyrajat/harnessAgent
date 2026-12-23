@@ -33,6 +33,7 @@ public final class AgentDiagnostics {
     public final AtomicInteger modelCalls = new AtomicInteger();
     public final AtomicInteger confirmationModelCalls = new AtomicInteger();
     public final AtomicInteger reviewModelCalls = new AtomicInteger();
+    public final AtomicInteger responseFormattingModelCalls = new AtomicInteger();
     public final AtomicInteger advertisedTools = new AtomicInteger();
     public final AtomicReference<Finding> failure = new AtomicReference<>();
     public final AtomicReference<Finding> stopped = new AtomicReference<>();
@@ -193,9 +194,13 @@ public final class AgentDiagnostics {
     evidence.put("reasoningModelCalls", turn.modelCalls.get());
     evidence.put("confirmationModelCalls", turn.confirmationModelCalls.get());
     evidence.put("reviewModelCalls", turn.reviewModelCalls.get());
+    evidence.put("responseFormattingModelCalls", turn.responseFormattingModelCalls.get());
     evidence.put(
         "modelCalls",
-        turn.modelCalls.get() + turn.confirmationModelCalls.get() + turn.reviewModelCalls.get());
+        turn.modelCalls.get()
+            + turn.confirmationModelCalls.get()
+            + turn.reviewModelCalls.get()
+            + turn.responseFormattingModelCalls.get());
     evidence.put("generateReason", turn.generateReason);
     evidence.put("elapsedMs", (System.nanoTime() - turn.started) / 1_000_000);
     evidence.put(

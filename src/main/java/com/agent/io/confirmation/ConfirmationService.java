@@ -2,6 +2,7 @@ package com.agent.io.confirmation;
 
 import com.agent.io.diagnostics.AgentDiagnostics;
 import com.agent.io.instructions.InstructionRequest;
+import com.agent.io.response.ResponseViewStore;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.formatter.ResponseFormat;
@@ -89,7 +90,8 @@ public final class ConfirmationService {
     }
   }
 
-  private record Conversation(String request, String question, String questionId) {}
+  private record Conversation(
+      String request, String question, String questionId, String delivered) {}
 
   private record Interpretation(Decision decision, String reason) {}
 
@@ -134,6 +136,8 @@ public final class ConfirmationService {
               conversation.request(),
               "previousAssistantMessage",
               conversation.question(),
+              "previousDeliveredAssistantMessage",
+              conversation.delivered(),
               "currentUserMessage",
               message,
               "confirmation",
@@ -419,7 +423,7 @@ public final class ConfirmationService {
             .get(context.getUserId(), context.getSessionId(), "agent_state", AgentState.class)
             .orElse(null);
     if (state == null) {
-      return new Conversation("", "", null);
+      return new Conversation("", "", null, "");
     }
     Msg question = null;
     var history = state.getContext();
@@ -430,11 +434,15 @@ public final class ConfirmationService {
           && StringUtils.isNotBlank(message.getTextContent())) {
         question = message;
       } else if (question != null && message.getRole() == MsgRole.USER) {
+        var view = new ResponseViewStore(store).find(context, question.getId());
         return new Conversation(
-            message.getTextContent(), question.getTextContent(), question.getId());
+            message.getTextContent(),
+            question.getTextContent(),
+            question.getId(),
+            view == null ? question.getTextContent() : view.deliveredText());
       }
     }
-    return new Conversation("", "", null);
+    return new Conversation("", "", null, "");
   }
 
   private VersionedState<Confirmation> read(RuntimeContext context) {
