@@ -24,7 +24,10 @@ import org.springframework.validation.annotation.Validated;
  * @param mode GraphRAG retrieval strategy, independent of the agent lifecycle hook
  * @param topK requested entity/relation retrieval count for graph-based modes
  * @param chunkTopK maximum requested count of task-relevant instruction chunks
+ * @param maxEntityTokens entity-context token budget sent to GraphRAG
+ * @param maxRelationTokens relation-context token budget sent to GraphRAG
  * @param maxTotalTokens retrieval token budget sent to GraphRAG
+ * @param enableRerank whether GraphRAG should rerank retrieved results
  * @param includeReferences shared default for requesting source references
  * @param includeChunkContent shared default for requesting original chunk text
  * @param maxInstructionCharacters accepted text limit per category; oversized results fail rather
@@ -46,7 +49,10 @@ public record GraphRagProperties(
     @NotNull @Pattern(regexp = "naive|local|global|hybrid|mix") String mode,
     @Min(1) int topK,
     @Min(1) int chunkTopK,
+    @Min(1) int maxEntityTokens,
+    @Min(1) int maxRelationTokens,
     @Min(1) int maxTotalTokens,
+    boolean enableRerank,
     boolean includeReferences,
     boolean includeChunkContent,
     @Min(1) int maxInstructionCharacters,
@@ -62,7 +68,10 @@ public record GraphRagProperties(
    * @param mode retrieval strategy; null inherits the shared mode
    * @param topK entity/relation retrieval count; null inherits the shared count
    * @param chunkTopK requested chunk count; null inherits the shared count
+   * @param maxEntityTokens entity token budget; null inherits the shared budget
+   * @param maxRelationTokens relation token budget; null inherits the shared budget
    * @param maxTotalTokens retrieval token budget; null inherits the shared budget
+   * @param enableRerank whether reranking is requested; false is an explicit override
    * @param includeReferences whether references are requested; false is an explicit override
    * @param includeChunkContent whether source text is requested; false is an explicit override
    */
@@ -70,7 +79,10 @@ public record GraphRagProperties(
       @Pattern(regexp = "naive|local|global|hybrid|mix") String mode,
       @Min(1) Integer topK,
       @Min(1) Integer chunkTopK,
+      @Min(1) Integer maxEntityTokens,
+      @Min(1) Integer maxRelationTokens,
       @Min(1) Integer maxTotalTokens,
+      Boolean enableRerank,
       Boolean includeReferences,
       Boolean includeChunkContent) {}
 
@@ -80,7 +92,15 @@ public record GraphRagProperties(
   public RetrievalOptions retrieval(InstructionCategory category) {
     var defaults =
         new RetrievalOptions(
-            mode, topK, chunkTopK, maxTotalTokens, includeReferences, includeChunkContent);
+            mode,
+            topK,
+            chunkTopK,
+            maxEntityTokens,
+            maxRelationTokens,
+            maxTotalTokens,
+            enableRerank,
+            includeReferences,
+            includeChunkContent);
     Map<String, RetrievalOptions> overrides = ObjectUtils.getIfNull(retrieval, Map::of);
     RetrievalOptions override =
         ObjectUtils.getIfNull(overrides.get(category.key()), () -> defaults);
@@ -88,7 +108,10 @@ public record GraphRagProperties(
         ObjectUtils.getIfNull(override.mode(), mode),
         ObjectUtils.getIfNull(override.topK(), topK),
         ObjectUtils.getIfNull(override.chunkTopK(), chunkTopK),
+        ObjectUtils.getIfNull(override.maxEntityTokens(), maxEntityTokens),
+        ObjectUtils.getIfNull(override.maxRelationTokens(), maxRelationTokens),
         ObjectUtils.getIfNull(override.maxTotalTokens(), maxTotalTokens),
+        ObjectUtils.getIfNull(override.enableRerank(), enableRerank),
         ObjectUtils.getIfNull(override.includeReferences(), includeReferences),
         ObjectUtils.getIfNull(override.includeChunkContent(), includeChunkContent));
   }

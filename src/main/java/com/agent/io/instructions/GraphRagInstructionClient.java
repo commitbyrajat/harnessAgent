@@ -97,7 +97,10 @@ public final class GraphRagInstructionClient implements AutoCloseable {
                               "mode", options.mode(),
                               "top_k", options.topK(),
                               "chunk_top_k", options.chunkTopK(),
+                              "max_entity_tokens", options.maxEntityTokens(),
+                              "max_relation_tokens", options.maxRelationTokens(),
                               "max_total_tokens", options.maxTotalTokens(),
+                              "enable_rerank", options.enableRerank(),
                               "include_references", options.includeReferences(),
                               "include_chunk_content", options.includeChunkContent()));
               var request =

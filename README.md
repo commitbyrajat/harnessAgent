@@ -282,7 +282,10 @@ Middleware payload: middleware=ToolLoggingMiddleware category=tools hook=onActin
 | `GRAPHRAG_MODE` | `naive` (original document chunks) |
 | `GRAPHRAG_TOP_K` | `20` |
 | `GRAPHRAG_CHUNK_TOP_K` | `32` |
+| `GRAPHRAG_MAX_ENTITY_TOKENS` | `2000` |
+| `GRAPHRAG_MAX_RELATION_TOKENS` | `2000` |
 | `GRAPHRAG_MAX_TOTAL_TOKENS` | `12000` |
+| `GRAPHRAG_ENABLE_RERANK` | `true` |
 | `GRAPHRAG_INCLUDE_REFERENCES` | `true` |
 | `GRAPHRAG_INCLUDE_CHUNK_CONTENT` | `true` |
 | `GRAPHRAG_MAX_INSTRUCTION_CHARACTERS` | `20000` per category |
@@ -293,7 +296,7 @@ With `HARNESS_MIDDLEWARE_LOG_PAYLOADS=true`, filter for these directions:
 
 | Direction | Exact contents |
 | --- | --- |
-| `graphragRequest` | HTTP method, endpoint URL, and the exact JSON request body sent to GraphRAG, including the query, current chat message, and all six retrieval options. |
+| `graphragRequest` | HTTP method, endpoint URL, and the exact JSON request body sent to GraphRAG, including the query, current chat message, and all nine retrieval options. |
 | `graphragResponse` | Actual HTTP status code and raw response body, captured before validation/filtering, including unsuccessful or malformed responses. |
 | `instructions` | The source-filtered, deduplicated instruction text that the agent accepts from that response. |
 
@@ -315,9 +318,10 @@ proposed calls.
 
 ### Per-middleware retrieval settings
 
-All six request options can be overridden separately for each instruction
+All nine request options can be overridden separately for each instruction
 category. Shared `GRAPHRAG_MODE`, `GRAPHRAG_TOP_K`, `GRAPHRAG_CHUNK_TOP_K`,
-`GRAPHRAG_MAX_TOTAL_TOKENS`, `GRAPHRAG_INCLUDE_REFERENCES`, and
+`GRAPHRAG_MAX_ENTITY_TOKENS`, `GRAPHRAG_MAX_RELATION_TOKENS`,
+`GRAPHRAG_MAX_TOTAL_TOKENS`, `GRAPHRAG_ENABLE_RERANK`, `GRAPHRAG_INCLUDE_REFERENCES`, and
 `GRAPHRAG_INCLUDE_CHUNK_CONTENT` values remain the defaults. A category override
 changes only its specified fields; unset fields inherit the shared values.
 
@@ -337,7 +341,10 @@ Append a suffix from this table to any prefix:
 | `MODE` | `mode` | `naive` |
 | `TOP_K` | `top_k` | `20` |
 | `CHUNK_TOP_K` | `chunk_top_k` | `32` |
+| `MAX_ENTITY_TOKENS` | `max_entity_tokens` | `2000` |
+| `MAX_RELATION_TOKENS` | `max_relation_tokens` | `2000` |
 | `MAX_TOTAL_TOKENS` | `max_total_tokens` | `12000` |
+| `ENABLE_RERANK` | `enable_rerank` | `true` |
 | `INCLUDE_REFERENCES` | `include_references` | `true` |
 | `INCLUDE_CHUNK_CONTENT` | `include_chunk_content` | `true` |
 
@@ -347,7 +354,10 @@ For example, put the following in `.env` and restart the Java application:
 GRAPHRAG_DOMAIN_INSTRUCTIONS_MODE=hybrid
 GRAPHRAG_DOMAIN_INSTRUCTIONS_TOP_K=20
 GRAPHRAG_DOMAIN_INSTRUCTIONS_CHUNK_TOP_K=16
+GRAPHRAG_DOMAIN_INSTRUCTIONS_MAX_ENTITY_TOKENS=1500
+GRAPHRAG_DOMAIN_INSTRUCTIONS_MAX_RELATION_TOKENS=1500
 GRAPHRAG_DOMAIN_INSTRUCTIONS_MAX_TOTAL_TOKENS=6000
+GRAPHRAG_DOMAIN_INSTRUCTIONS_ENABLE_RERANK=false
 GRAPHRAG_DOMAIN_INSTRUCTIONS_INCLUDE_REFERENCES=true
 GRAPHRAG_DOMAIN_INSTRUCTIONS_INCLUDE_CHUNK_CONTENT=true
 GRAPHRAG_SECURITY_POLICIES_MODE=naive
@@ -357,7 +367,14 @@ GRAPHRAG_SECURITY_POLICIES_MAX_TOTAL_TOKENS=4000
 The Spring properties live under `graphrag.retrieval.<category>` in
 `application.yaml`. Supported retrieval modes are `naive`, `local`, `global`,
 `hybrid`, and `mix`; counts and token budgets must be positive. Nested settings
-are validated at startup. Explicit `false` boolean overrides are preserved.
+are validated at startup. Explicit `false` boolean overrides are preserved. Every
+HTTP retrieval includes all ten API fields: `query`, `mode`, `top_k`, `chunk_top_k`,
+`max_entity_tokens`, `max_relation_tokens`, `max_total_tokens`, `enable_rerank`,
+`include_references`, and `include_chunk_content`. This applies to every category,
+startup probes, and approved follow-up turns. The shared client resolves category
+overrides before serializing the request; false flags are explicitly sent.
+GraphRAG is responsible for applying budgets and reranking; these request fields
+do not introduce local token trimming or guarantee semantic relevance.
 Tool instructions and business rules share their category's settings across
 reasoning and acting hooks; their first retrieval is reused within the turn.
 The reviewer and tool logger do not make GraphRAG queries of their own.
@@ -502,7 +519,10 @@ The property mappings are in
 | `MODE` | Choose `naive`, `local`, `global`, `hybrid`, or `mix` |
 | `TOP_K` | Set a positive requested entity/relation retrieval count |
 | `CHUNK_TOP_K` | Set a positive requested chunk count |
+| `MAX_ENTITY_TOKENS` | Set a positive entity-context token budget |
+| `MAX_RELATION_TOKENS` | Set a positive relation-context token budget |
 | `MAX_TOTAL_TOKENS` | Set a positive retrieval token budget |
+| `ENABLE_RERANK` | Request reranking from GraphRAG (`true` or `false`) |
 | `INCLUDE_REFERENCES` | Request references from GraphRAG (`true` or `false`) |
 | `INCLUDE_CHUNK_CONTENT` | Request chunk text from GraphRAG (`true` or `false`) |
 

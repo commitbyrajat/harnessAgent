@@ -526,9 +526,11 @@ class GraphRagInstructionMiddlewareTest {
             true,
             Map.of(
                 "tool-instructions",
-                new GraphRagProperties.RetrievalOptions("global", 11, 7, 2048, true, false),
+                new GraphRagProperties.RetrievalOptions(
+                    "global", 11, 7, 700, 900, 2048, false, true, false),
                 "business-rules",
-                new GraphRagProperties.RetrievalOptions(null, null, 5, null, null, null)));
+                new GraphRagProperties.RetrievalOptions(
+                    null, null, 5, null, null, null, null, null, null)));
     try (var client = new GraphRagInstructionClient(properties)) {
       for (InstructionCategory category : InstructionCategory.values()) {
         client.retrieve(category, USER_MESSAGE).block();
@@ -540,6 +542,13 @@ class GraphRagInstructionMiddlewareTest {
       assertEquals(tool ? "global" : "naive", request.path("mode").asText());
       assertEquals(tool ? 11 : 20, request.path("top_k").asInt());
       assertTrue(request.path("top_k").isIntegralNumber());
+      assertEquals(10, request.size(), "Every supported retrieval attribute must be sent");
+      assertEquals(tool ? 700 : 2000, request.path("max_entity_tokens").asInt());
+      assertEquals(tool ? 900 : 2000, request.path("max_relation_tokens").asInt());
+      assertEquals(!tool, request.path("enable_rerank").asBoolean());
+      assertTrue(request.path("max_entity_tokens").isIntegralNumber());
+      assertTrue(request.path("max_relation_tokens").isIntegralNumber());
+      assertTrue(request.path("enable_rerank").isBoolean());
       assertEquals(
           tool ? 7 : category == InstructionCategory.BUSINESS_RULES ? 5 : 32,
           request.path("chunk_top_k").asInt());
@@ -785,7 +794,10 @@ class GraphRagInstructionMiddlewareTest {
         "naive",
         20,
         32,
+        2000,
+        2000,
         12_000,
+        true,
         includeReferences,
         includeChunkContent,
         maxCharacters,

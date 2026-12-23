@@ -348,6 +348,9 @@ class HarnessMcpIntegrationTest {
           assertEquals(domain ? "hybrid" : "naive", retrieval.path("mode").asText());
           assertEquals(domain ? 14 : 20, retrieval.path("top_k").asInt());
           assertEquals(domain ? 9 : 32, retrieval.path("chunk_top_k").asInt());
+          assertEquals(domain ? 800 : 2000, retrieval.path("max_entity_tokens").asInt());
+          assertEquals(domain ? 1000 : 2000, retrieval.path("max_relation_tokens").asInt());
+          assertEquals(!domain, retrieval.path("enable_rerank").asBoolean());
           assertEquals(domain ? 4096 : 12000, retrieval.path("max_total_tokens").asInt());
           assertEquals(!domain, retrieval.path("include_references").asBoolean());
           assertEquals(!domain, retrieval.path("include_chunk_content").asBoolean());
@@ -621,6 +624,9 @@ class HarnessMcpIntegrationTest {
                   body.has("mode")
                       && body.has("top_k")
                       && body.has("chunk_top_k")
+                      && body.has("max_entity_tokens")
+                      && body.has("max_relation_tokens")
+                      && body.has("enable_rerank")
                       && body.has("max_total_tokens")
                       && body.has("include_references")
                       && body.has("include_chunk_content"));
@@ -740,6 +746,9 @@ class HarnessMcpIntegrationTest {
             "--graphrag.queries.tool-instructions=Fetch configured tool guidance from {source} for {category}.",
             "--graphrag.retrieval.domain-instructions.mode=hybrid",
             "--graphrag.retrieval.domain-instructions.top-k=14",
+            "--graphrag.retrieval.domain-instructions.max-entity-tokens=800",
+            "--graphrag.retrieval.domain-instructions.max-relation-tokens=1000",
+            "--graphrag.retrieval.domain-instructions.enable-rerank=false",
             "--graphrag.retrieval.domain-instructions.chunk-top-k=9",
             "--graphrag.retrieval.domain-instructions.max-total-tokens=4096",
             "--graphrag.retrieval.domain-instructions.include-references=false",

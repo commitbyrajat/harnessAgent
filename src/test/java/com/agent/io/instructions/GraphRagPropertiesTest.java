@@ -31,9 +31,36 @@ class GraphRagPropertiesTest {
             assertEquals(expected, properties.topK());
             for (InstructionCategory category : InstructionCategory.values()) {
               assertEquals(expected, properties.retrieval(category).topK());
+              assertEquals(2000, properties.retrieval(category).maxEntityTokens());
+              assertEquals(2000, properties.retrieval(category).maxRelationTokens());
+              assertEquals(true, properties.retrieval(category).enableRerank());
             }
           });
     }
+  }
+
+  @Test
+  void bindsSharedTokenBudgetsAndPreservesExplicitCategoryReranking() {
+    runner(
+            Map.of(
+                "GRAPHRAG_MAX_ENTITY_TOKENS",
+                "1200",
+                "GRAPHRAG_MAX_RELATION_TOKENS",
+                "1800",
+                "GRAPHRAG_ENABLE_RERANK",
+                "false",
+                "GRAPHRAG_SKILLS_ENABLE_RERANK",
+                "true"))
+        .run(context -> {
+          assertNull(context.getStartupFailure());
+          var properties = context.getBean(GraphRagProperties.class);
+          for (var category : InstructionCategory.values()) {
+            var options = properties.retrieval(category);
+            assertEquals(1200, options.maxEntityTokens());
+            assertEquals(1800, options.maxRelationTokens());
+            assertEquals(category == InstructionCategory.SKILLS, options.enableRerank());
+          }
+        });
   }
 
   /** Verifies every supported per-category environment variable resolves into a typed setting. */
@@ -45,6 +72,9 @@ class GraphRagPropertiesTest {
       environment.put(prefix + "_MODE", "hybrid");
       environment.put(prefix + "_TOP_K", String.valueOf(20 + category.ordinal()));
       environment.put(prefix + "_CHUNK_TOP_K", String.valueOf(10 + category.ordinal()));
+      environment.put(prefix + "_MAX_ENTITY_TOKENS", String.valueOf(500 + category.ordinal()));
+      environment.put(prefix + "_MAX_RELATION_TOKENS", String.valueOf(700 + category.ordinal()));
+      environment.put(prefix + "_ENABLE_RERANK", "false");
       environment.put(prefix + "_MAX_TOTAL_TOKENS", String.valueOf(2000 + category.ordinal()));
       environment.put(prefix + "_INCLUDE_REFERENCES", "false");
       environment.put(prefix + "_INCLUDE_CHUNK_CONTENT", "false");
@@ -58,6 +88,9 @@ class GraphRagPropertiesTest {
             assertEquals("hybrid", options.mode());
             assertEquals(20 + category.ordinal(), options.topK());
             assertEquals(10 + category.ordinal(), options.chunkTopK());
+            assertEquals(500 + category.ordinal(), options.maxEntityTokens());
+            assertEquals(700 + category.ordinal(), options.maxRelationTokens());
+            assertEquals(false, options.enableRerank());
             assertEquals(2000 + category.ordinal(), options.maxTotalTokens());
             assertEquals(false, options.includeReferences());
             assertEquals(false, options.includeChunkContent());
@@ -76,6 +109,9 @@ class GraphRagPropertiesTest {
             "graphrag.mode=mix",
             "graphrag.top-k=31",
             "graphrag.chunk-top-k=23",
+            "graphrag.max-entity-tokens=800",
+            "graphrag.max-relation-tokens=900",
+            "graphrag.enable-rerank=false",
             "graphrag.max-total-tokens=7000",
             "graphrag.include-references=false",
             "graphrag.include-chunk-content=true")
@@ -86,6 +122,9 @@ class GraphRagPropertiesTest {
             var options = properties.retrieval(category);
             assertEquals("mix", options.mode());
             assertEquals(31, options.topK());
+            assertEquals(800, options.maxEntityTokens());
+            assertEquals(900, options.maxRelationTokens());
+            assertEquals(false, options.enableRerank());
             assertEquals(
                 category == InstructionCategory.TOOL_INSTRUCTIONS ? 6 : 23, options.chunkTopK());
             assertEquals(7000, options.maxTotalTokens());
@@ -111,7 +150,15 @@ class GraphRagPropertiesTest {
                 "GRAPHRAG_BUSINESS_RULES_CHUNK_TOP_K",
                 "0",
                 "GRAPHRAG_SECURITY_POLICIES_MAX_TOTAL_TOKENS",
-                "-1")
+                "-1",
+                "GRAPHRAG_MAX_ENTITY_TOKENS",
+                "0",
+                "GRAPHRAG_MAX_RELATION_TOKENS",
+                "-1",
+                "GRAPHRAG_DOMAIN_INSTRUCTIONS_MAX_ENTITY_TOKENS",
+                "-1",
+                "GRAPHRAG_SKILLS_MAX_RELATION_TOKENS",
+                "0")
             .entrySet()) {
       runner(Map.of(entry.getKey(), entry.getValue()))
           .run(context -> assertNotNull(context.getStartupFailure()));

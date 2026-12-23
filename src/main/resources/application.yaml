@@ -72,7 +72,10 @@ graphrag:
   mode: ${GRAPHRAG_MODE:naive}
   top-k: ${GRAPHRAG_TOP_K:20}
   chunk-top-k: ${GRAPHRAG_CHUNK_TOP_K:32}
+  max-entity-tokens: ${GRAPHRAG_MAX_ENTITY_TOKENS:2000}
+  max-relation-tokens: ${GRAPHRAG_MAX_RELATION_TOKENS:2000}
   max-total-tokens: ${GRAPHRAG_MAX_TOTAL_TOKENS:12000}
+  enable-rerank: ${GRAPHRAG_ENABLE_RERANK:true}
   include-references: ${GRAPHRAG_INCLUDE_REFERENCES:true}
   include-chunk-content: ${GRAPHRAG_INCLUDE_CHUNK_CONTENT:true}
   max-instruction-characters: ${GRAPHRAG_MAX_INSTRUCTION_CHARACTERS:20000}
@@ -93,42 +96,60 @@ graphrag:
       mode: ${GRAPHRAG_SYSTEM_PROMPT_MODE:${graphrag.mode}}
       top-k: ${GRAPHRAG_SYSTEM_PROMPT_TOP_K:${graphrag.top-k}}
       chunk-top-k: ${GRAPHRAG_SYSTEM_PROMPT_CHUNK_TOP_K:${graphrag.chunk-top-k}}
+      max-entity-tokens: ${GRAPHRAG_SYSTEM_PROMPT_MAX_ENTITY_TOKENS:${graphrag.max-entity-tokens}}
+      max-relation-tokens: ${GRAPHRAG_SYSTEM_PROMPT_MAX_RELATION_TOKENS:${graphrag.max-relation-tokens}}
       max-total-tokens: ${GRAPHRAG_SYSTEM_PROMPT_MAX_TOTAL_TOKENS:${graphrag.max-total-tokens}}
+      enable-rerank: ${GRAPHRAG_SYSTEM_PROMPT_ENABLE_RERANK:${graphrag.enable-rerank}}
       include-references: ${GRAPHRAG_SYSTEM_PROMPT_INCLUDE_REFERENCES:${graphrag.include-references}}
       include-chunk-content: ${GRAPHRAG_SYSTEM_PROMPT_INCLUDE_CHUNK_CONTENT:${graphrag.include-chunk-content}}
     domain-instructions:
       mode: ${GRAPHRAG_DOMAIN_INSTRUCTIONS_MODE:${graphrag.mode}}
       top-k: ${GRAPHRAG_DOMAIN_INSTRUCTIONS_TOP_K:${graphrag.top-k}}
       chunk-top-k: ${GRAPHRAG_DOMAIN_INSTRUCTIONS_CHUNK_TOP_K:${graphrag.chunk-top-k}}
+      max-entity-tokens: ${GRAPHRAG_DOMAIN_INSTRUCTIONS_MAX_ENTITY_TOKENS:${graphrag.max-entity-tokens}}
+      max-relation-tokens: ${GRAPHRAG_DOMAIN_INSTRUCTIONS_MAX_RELATION_TOKENS:${graphrag.max-relation-tokens}}
       max-total-tokens: ${GRAPHRAG_DOMAIN_INSTRUCTIONS_MAX_TOTAL_TOKENS:${graphrag.max-total-tokens}}
+      enable-rerank: ${GRAPHRAG_DOMAIN_INSTRUCTIONS_ENABLE_RERANK:${graphrag.enable-rerank}}
       include-references: ${GRAPHRAG_DOMAIN_INSTRUCTIONS_INCLUDE_REFERENCES:${graphrag.include-references}}
       include-chunk-content: ${GRAPHRAG_DOMAIN_INSTRUCTIONS_INCLUDE_CHUNK_CONTENT:${graphrag.include-chunk-content}}
     tool-instructions:
       mode: ${GRAPHRAG_TOOL_INSTRUCTIONS_MODE:${graphrag.mode}}
       top-k: ${GRAPHRAG_TOOL_INSTRUCTIONS_TOP_K:${graphrag.top-k}}
       chunk-top-k: ${GRAPHRAG_TOOL_INSTRUCTIONS_CHUNK_TOP_K:${graphrag.chunk-top-k}}
+      max-entity-tokens: ${GRAPHRAG_TOOL_INSTRUCTIONS_MAX_ENTITY_TOKENS:${graphrag.max-entity-tokens}}
+      max-relation-tokens: ${GRAPHRAG_TOOL_INSTRUCTIONS_MAX_RELATION_TOKENS:${graphrag.max-relation-tokens}}
       max-total-tokens: ${GRAPHRAG_TOOL_INSTRUCTIONS_MAX_TOTAL_TOKENS:${graphrag.max-total-tokens}}
+      enable-rerank: ${GRAPHRAG_TOOL_INSTRUCTIONS_ENABLE_RERANK:${graphrag.enable-rerank}}
       include-references: ${GRAPHRAG_TOOL_INSTRUCTIONS_INCLUDE_REFERENCES:${graphrag.include-references}}
       include-chunk-content: ${GRAPHRAG_TOOL_INSTRUCTIONS_INCLUDE_CHUNK_CONTENT:${graphrag.include-chunk-content}}
     business-rules:
       mode: ${GRAPHRAG_BUSINESS_RULES_MODE:${graphrag.mode}}
       top-k: ${GRAPHRAG_BUSINESS_RULES_TOP_K:${graphrag.top-k}}
       chunk-top-k: ${GRAPHRAG_BUSINESS_RULES_CHUNK_TOP_K:${graphrag.chunk-top-k}}
+      max-entity-tokens: ${GRAPHRAG_BUSINESS_RULES_MAX_ENTITY_TOKENS:${graphrag.max-entity-tokens}}
+      max-relation-tokens: ${GRAPHRAG_BUSINESS_RULES_MAX_RELATION_TOKENS:${graphrag.max-relation-tokens}}
       max-total-tokens: ${GRAPHRAG_BUSINESS_RULES_MAX_TOTAL_TOKENS:${graphrag.max-total-tokens}}
+      enable-rerank: ${GRAPHRAG_BUSINESS_RULES_ENABLE_RERANK:${graphrag.enable-rerank}}
       include-references: ${GRAPHRAG_BUSINESS_RULES_INCLUDE_REFERENCES:${graphrag.include-references}}
       include-chunk-content: ${GRAPHRAG_BUSINESS_RULES_INCLUDE_CHUNK_CONTENT:${graphrag.include-chunk-content}}
     security-policies:
       mode: ${GRAPHRAG_SECURITY_POLICIES_MODE:${graphrag.mode}}
       top-k: ${GRAPHRAG_SECURITY_POLICIES_TOP_K:${graphrag.top-k}}
       chunk-top-k: ${GRAPHRAG_SECURITY_POLICIES_CHUNK_TOP_K:${graphrag.chunk-top-k}}
+      max-entity-tokens: ${GRAPHRAG_SECURITY_POLICIES_MAX_ENTITY_TOKENS:${graphrag.max-entity-tokens}}
+      max-relation-tokens: ${GRAPHRAG_SECURITY_POLICIES_MAX_RELATION_TOKENS:${graphrag.max-relation-tokens}}
       max-total-tokens: ${GRAPHRAG_SECURITY_POLICIES_MAX_TOTAL_TOKENS:${graphrag.max-total-tokens}}
+      enable-rerank: ${GRAPHRAG_SECURITY_POLICIES_ENABLE_RERANK:${graphrag.enable-rerank}}
       include-references: ${GRAPHRAG_SECURITY_POLICIES_INCLUDE_REFERENCES:${graphrag.include-references}}
       include-chunk-content: ${GRAPHRAG_SECURITY_POLICIES_INCLUDE_CHUNK_CONTENT:${graphrag.include-chunk-content}}
     skills:
       mode: ${GRAPHRAG_SKILLS_MODE:${graphrag.mode}}
       top-k: ${GRAPHRAG_SKILLS_TOP_K:${graphrag.top-k}}
       chunk-top-k: ${GRAPHRAG_SKILLS_CHUNK_TOP_K:${graphrag.chunk-top-k}}
+      max-entity-tokens: ${GRAPHRAG_SKILLS_MAX_ENTITY_TOKENS:${graphrag.max-entity-tokens}}
+      max-relation-tokens: ${GRAPHRAG_SKILLS_MAX_RELATION_TOKENS:${graphrag.max-relation-tokens}}
       max-total-tokens: ${GRAPHRAG_SKILLS_MAX_TOTAL_TOKENS:${graphrag.max-total-tokens}}
+      enable-rerank: ${GRAPHRAG_SKILLS_ENABLE_RERANK:${graphrag.enable-rerank}}
       include-references: ${GRAPHRAG_SKILLS_INCLUDE_REFERENCES:${graphrag.include-references}}
       include-chunk-content: ${GRAPHRAG_SKILLS_INCLUDE_CHUNK_CONTENT:${graphrag.include-chunk-content}}
   # Indexed source labels, not files to mount/read. Use distinct basenames when indexing multiple domains.

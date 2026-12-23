@@ -138,7 +138,10 @@ class ConfirmationFlowTest {
                 "naive",
                 20,
                 10,
+                2000,
+                2000,
                 12000,
+                true,
                 true,
                 true,
                 20000,
@@ -280,6 +283,10 @@ class ConfirmationFlowTest {
     var resumed = requests.subList(before, requests.size());
     assertEquals(6, resumed.size());
     for (var request : resumed) {
+      assertEquals(10, request.size());
+      assertEquals(2000, request.path("max_entity_tokens").asInt());
+      assertEquals(2000, request.path("max_relation_tokens").asInt());
+      assertTrue(request.path("enable_rerank").asBoolean());
       String query = request.path("query").asText();
       assertTrue(query.contains(TASK));
       assertTrue(query.contains(QUESTION));

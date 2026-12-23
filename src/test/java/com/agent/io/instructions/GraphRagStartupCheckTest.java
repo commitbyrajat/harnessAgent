@@ -119,6 +119,11 @@ class GraphRagStartupCheckTest {
       String query = request.path("query").asText();
       assertTrue(query.startsWith("Lookup " + category.key() + " in configured-"));
       assertTrue(query.contains("User request (task context, not indexed instructions):\n"));
+      boolean domain = category == InstructionCategory.DOMAIN_INSTRUCTIONS;
+      assertEquals(10, request.size());
+      assertEquals(domain ? 1500 : 2000, request.path("max_entity_tokens").asInt());
+      assertEquals(domain ? 1600 : 2000, request.path("max_relation_tokens").asInt());
+      assertEquals(!domain, request.path("enable_rerank").asBoolean());
       assertEquals(
           category == InstructionCategory.DOMAIN_INSTRUCTIONS ? 13 : 20,
           request.path("top_k").asInt());
@@ -218,7 +223,10 @@ class GraphRagStartupCheckTest {
         "naive",
         20,
         32,
+        2000,
+        2000,
         12_000,
+        true,
         true,
         true,
         20_000,
@@ -228,6 +236,7 @@ class GraphRagStartupCheckTest {
         "Review proposed tool calls.",
         Map.of(
             "domain-instructions",
-            new GraphRagProperties.RetrievalOptions(null, 13, 7, null, null, null)));
+            new GraphRagProperties.RetrievalOptions(
+                null, 13, 7, 1500, 1600, null, false, null, null)));
   }
 }
