@@ -195,9 +195,12 @@ All registered tools remain discoverable; there is no tool-name allowlist.
 
 The generic review protocol is configured in `graphrag.acting-review-prompt` and
 can be overridden with `GRAPHRAG_ACTING_REVIEW_PROMPT`. It must request a JSON
-object containing a boolean `allowed` field. Actual domain rules remain in
+object containing a boolean `allowed` field. The default also requests a `reason`
+identifying the category, specific rule, and proposed call for a rejection. Boolean-only
+custom responses remain supported. Actual domain rules remain in
 GraphRAG. Reviews receive the conversation, application-supplied user/session IDs,
-proposed calls, and the matching tool schemas, without access to executable tools.
+proposed calls, the resolved `taskContext` (including an approval exchange when present),
+and the matching tool schemas, without access to executable tools.
 
 Only the configured source filename for each category is accepted, including
 when the result uses a full path. Unrelated documents and duplicate chunks are
@@ -256,7 +259,7 @@ All custom middleware use the same flag:
 Payload entries have `middleware`, `category`, `hook`, `direction`, `sessionId`,
 and `payload` fields. Directions include `input`, `instructions`, `forwardedInput`,
 `graphragRequest`, `graphragResponse`, `reviewRequest`, `reviewResponse`,
-`rawReviewOutput`, `decision`, `output`,
+`rawReviewOutput`, `decision`, `rejectionReason`, `output`,
 `complete`, and `error`. Text is JSON-escaped without truncation, so decoding
 `payload` restores its exact value. A streamed result appears as individual
 events; enclosing middleware can log the same event as it passes through each
@@ -557,6 +560,14 @@ the configured basename, exported environment variables overriding `.env`, and
 the category's query/chunk/token settings. HTTP 503 indicates retrieval or accepted
 content validation failed; HTTP 422 indicates the combined acting review rejected
 the proposed batch; HTTP 502 can indicate review failure or an invalid decision.
+For a fresh 422 diagnosis, set `HARNESS_MIDDLEWARE_LOG_PAYLOADS=true` and restart.
+Inspect `direction=rejectionReason` for the model's explanation and proposed tool
+names, and `direction=reviewRequest` for the actual task, schemas, and retrieved
+rules. This explanation is the review model's assessment; compare it with the
+supplied rule and arguments. Public 422 responses retain their generic message.
+Full payload logging includes conversation and instruction content; turn it off
+after diagnosis. Existing custom review prompts must request `reason` to supply
+the explanation; boolean-only responses report that no reason was supplied.
 
 Content and retrieval changes do not require Java edits. To change lifecycle
 behavior itself, inspect

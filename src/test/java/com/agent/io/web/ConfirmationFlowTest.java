@@ -81,6 +81,8 @@ class ConfirmationFlowTest {
   private Model model;
   private ReActAgent engine;
   private final AtomicReference<String> interpretation = new AtomicReference<>();
+  private final AtomicReference<String> reviewDecision =
+      new AtomicReference<>("{\"allowed\":true}");
   private final List<JsonNode> interpretationInputs = new CopyOnWriteArrayList<>();
   private HttpServer server;
   private GraphRagInstructionClient client;
@@ -204,7 +206,7 @@ class ConfirmationFlowTest {
             if (tools.isEmpty()) {
               return Flux.just(
                   ChatResponse.builder()
-                      .content(List.of(TextBlock.builder().text("{\"allowed\":true}").build()))
+                      .content(List.of(TextBlock.builder().text(reviewDecision.get()).build()))
                       .build());
             }
             if (reasoningFailure) {
@@ -295,6 +297,25 @@ class ConfirmationFlowTest {
     assertEquals(Status.COMPLETED, confirmations.current(context("user-a", "session-a")).status());
     assertTrue(chat("Yes").reply().contains("no pending confirmation"));
     assertEquals(1, executions.get(), "Repeated approval must not replay the operation");
+  }
+
+  /** User approval supplies intent but a negative policy review still blocks execution. */
+  @Test
+  void approvedTaskCanStillBeRejectedWithItsResolvedContextPresent() throws Exception {
+    chat(TASK);
+    reviewDecision.set(
+        "{\"allowed\":false,\"reason\":\"Business rules prohibit this proposed operation.\"}");
+    assertThrows(com.agent.io.instructions.InstructionReviewException.class, () -> chat("Yes"));
+    assertEquals(0, executions.get());
+    var review =
+        modelInputs.stream()
+            .filter(messages -> messages.getLast().getTextContent().contains("proposedToolCalls"))
+            .reduce((first, second) -> second)
+            .orElseThrow();
+    var data = new ObjectMapper().readTree(review.getLast().getTextContent());
+    assertTrue(data.path("taskContext").asText().contains(TASK));
+    assertTrue(data.path("taskContext").asText().contains(QUESTION));
+    assertTrue(data.path("taskContext").asText().endsWith("User response:\nYes"));
   }
 
   @Test

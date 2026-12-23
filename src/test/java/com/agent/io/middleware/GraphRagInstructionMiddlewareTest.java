@@ -300,6 +300,75 @@ class GraphRagInstructionMiddlewareTest {
     }
   }
 
+  /** Rejection diagnostics preserve the model's reason while keeping the public error generic. */
+  @Test
+  void logsRejectionReasonAndResolvedTaskWithoutChangingTheDecision() throws Exception {
+    Logger logger = (Logger) LoggerFactory.getLogger(MiddlewarePayloadLogger.class);
+    var logs = new ListAppender<ILoggingEvent>();
+    logs.start();
+    logger.addAppender(logs);
+    String reason =
+        "Business rules: dynamic__searchRecords exceeds the configured page-size limit.";
+    try {
+      for (boolean withReason : List.of(true, false)) {
+        decision.set(
+            JSON.writeValueAsString(
+                withReason
+                    ? Map.of("allowed", false, "reason", reason)
+                    : Map.of("allowed", false)));
+        var context = requestContext("rejection-diagnostics");
+        context.put(ReasoningInput.class, reasoningInput());
+        var observed =
+            new ToolInstructionReviewer(
+                model,
+                "Return allowed and reason.",
+                new MiddlewarePayloadLogger(new MiddlewareLoggingProperties(true)));
+        for (var category :
+            List.of(
+                InstructionCategory.TOOL_INSTRUCTIONS,
+                InstructionCategory.BUSINESS_RULES,
+                InstructionCategory.SECURITY_POLICIES)) {
+          observed.addInstructions(
+              context,
+              category,
+              new GraphRagInstructionClient.Instructions(
+                  category.defaultSource(), "Indexed rule", 1));
+        }
+        var error =
+            assertThrows(
+                InstructionReviewException.class,
+                () ->
+                    observed
+                        .onActing(
+                            null,
+                            context,
+                            actingInput(),
+                            input ->
+                                fail("A diagnostic reason must never authorize a rejected batch"))
+                        .blockLast());
+        assertTrue(error.rejected());
+        assertFalse(error.getMessage().contains(reason));
+        JsonNode request = JSON.readTree(reviews.getLast().getLast().getTextContent());
+        assertEquals(USER_MESSAGE, request.path("taskContext").asText());
+        String log =
+            logs.list.stream()
+                .map(ILoggingEvent::getFormattedMessage)
+                .filter(line -> line.contains("direction=rejectionReason"))
+                .reduce((first, second) -> second)
+                .orElseThrow();
+        JsonNode payload =
+            JSON.readTree(log.substring(log.indexOf(" payload=") + " payload=".length()));
+        assertEquals(
+            withReason ? reason : "No reason supplied by the review model.",
+            payload.path("reason").asText());
+        assertEquals("dynamic__searchRecords", payload.path("proposedTools").get(0).asText());
+      }
+    } finally {
+      logger.detachAppender(logs);
+      logs.stop();
+    }
+  }
+
   /**
    * Ensures missing, non-boolean, empty, or malformed decisions cannot accidentally allow tools.
    */

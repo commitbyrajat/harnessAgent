@@ -2,6 +2,7 @@ package com.agent.io.middleware;
 
 import com.agent.io.instructions.GraphRagInstructionClient.Instructions;
 import com.agent.io.instructions.InstructionCategory;
+import com.agent.io.instructions.InstructionRequest;
 import com.agent.io.instructions.InstructionReviewException;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.agentscope.core.agent.Agent;
@@ -173,6 +174,7 @@ public final class ToolInstructionReviewer implements MiddlewareBase {
                           "\n\n## " + entry.getKey().title() + "\n" + entry.getValue().content())
                       .collect(Collectors.joining());
               var names = input.toolCalls().stream().map(tool -> tool.getName()).toList();
+              InstructionRequest task = context.get(InstructionRequest.class);
               // Only schemas for proposed names are included; this selects review context, not an
               // allowlist.
               String payload =
@@ -181,6 +183,7 @@ public final class ToolInstructionReviewer implements MiddlewareBase {
                           Map.of(
                               "userId", StringUtils.defaultString(context.getUserId()),
                               "sessionId", StringUtils.defaultString(context.getSessionId()),
+                              "taskContext", task == null ? "" : task.message(),
                               "conversation", reasoning.messages(),
                               "proposedToolCalls", input.toolCalls(),
                               "toolSchemas",
@@ -245,6 +248,25 @@ public final class ToolInstructionReviewer implements MiddlewareBase {
                           "decision",
                           context,
                           () -> decision))
+                  .doOnNext(decision -> {
+                    if (decision.path("allowed").isBoolean()
+                        && !decision.path("allowed").asBoolean()) {
+                      payloads.write(
+                          "ToolInstructionReviewer",
+                          "tool-business-security",
+                          "onActing",
+                          "rejectionReason",
+                          context,
+                          () ->
+                              Map.of(
+                                  "reason",
+                                  decision
+                                      .path("reason")
+                                      .asText("No reason supplied by the review model."),
+                                  "proposedTools",
+                                  names));
+                    }
+                  })
                   .flatMap(decision -> {
                     // Do not coerce strings such as "true" into authorization to execute a batch.
                     if (!decision.path("allowed").isBoolean()) {
